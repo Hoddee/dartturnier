@@ -15,9 +15,14 @@
 		{ href: '/statistik', label: 'Statistik' }
 	];
 
+	const pageLabel = $derived(
+		links.find((l) => l.href === page.url.pathname)?.label ??
+			(page.url.pathname.startsWith('/spieler') ? 'Spielerprofil' : 'Turnier')
+	);
 	const liveCount = $derived(store.data.matches.filter((m) => m.status === 'live').length);
 </script>
 
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <StatusBar />
 <header class="top">
 	<div class="inner">
@@ -29,7 +34,7 @@
 			</span>
 		</a>
 		{#if liveCount}
-			<span class="live-count"><span class="live-dot"></span> {liveCount} {liveCount === 1 ? 'Spiel' : 'Spiele'} live</span>
+			<span class="live-count" aria-live="polite"><span class="live-dot" aria-hidden="true"></span> {liveCount} {liveCount === 1 ? 'Spiel' : 'Spiele'} live</span>
 		{/if}
 	</div>
 	<nav aria-label="Bereiche">
@@ -41,7 +46,8 @@
 	</nav>
 </header>
 
-<main class="inner">
+<main class="inner" id="inhalt" tabindex="-1">
+	<h1 class="sr-only">{pageLabel} – {store.data.settings.name}</h1>
 	{#if store.status === 'loading' || store.status === 'idle'}
 		<p class="muted loading">Turnierdaten werden geladen …</p>
 	{:else}
@@ -57,7 +63,28 @@
 
 <HighlightOverlay variant="toast" />
 
+<svelte:head><title>{pageLabel} · {store.data.settings.name}</title></svelte:head>
+
 <style>
+	.skip {
+		position: absolute;
+		left: 1rem;
+		top: -3rem;
+		z-index: 100;
+		padding: 0.6rem 1rem;
+		border-radius: var(--r-md);
+		background: var(--blue-strong);
+		color: #fff;
+		font-weight: 700;
+		text-decoration: none;
+		transition: top 0.15s;
+	}
+	.skip:focus {
+		top: 0.75rem;
+	}
+	main:focus {
+		outline: none;
+	}
 	.inner {
 		max-width: 76rem;
 		margin: 0 auto;

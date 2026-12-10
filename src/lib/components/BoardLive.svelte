@@ -160,25 +160,34 @@
 		overflow: hidden;
 		min-height: 15rem;
 	}
+	@media (max-width: 600px) {
+		.board {
+			min-height: 0;
+		}
+	}
 	.board.live {
 		border-color: var(--line-strong);
 	}
 	header {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
 		padding: 0.7rem 1rem;
 		background: var(--navy-800);
 		font-size: 0.9rem;
 	}
 	.label {
 		font-weight: 700;
+		white-space: nowrap;
 	}
 	.round {
 		color: var(--text-2);
+		white-space: nowrap;
 	}
 	.status {
 		margin-left: auto;
+		white-space: nowrap;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.4em;

@@ -8,12 +8,15 @@
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
 	import Ceremony from '$lib/components/Ceremony.svelte';
+	import UpNext from '$lib/components/UpNext.svelte';
+	import { upcomingForBoard } from '$lib/logic/derive';
+	import { keepAwake } from '$lib/wakelock';
 	import { store } from '$lib/data/store.svelte';
 	import { BOARD_COUNT } from '$lib/logic/plans';
 	import { currentMatchForBoard } from '$lib/logic/derive';
 
 	/** Anzeigedauer je Seite: die Live-Spiele bleiben am längsten stehen. */
-	const DURATION: Record<string, number> = { focus: 30000, groups: 20000, ko: 20000, stats: 12000 };
+	const DURATION: Record<string, number> = { focus: 30000, groups: 20000, ko: 20000, next: 15000, stats: 12000 };
 
 	type Slide = { key: string; title: string; groups?: number[] };
 
@@ -61,6 +64,8 @@
 		if (hasLive) out.push(focus);
 		if (main) out.push(main);
 		if (hasLive) out.push({ ...focus, key: 'focus2' });
+		if (boards.some((b) => upcomingForBoard(store.data.matches, b, 1).length > 0))
+			out.push({ key: 'next', title: 'Nächste Spiele' });
 		out.push(stats);
 		return out;
 	});
@@ -95,9 +100,11 @@
 	onMount(() => {
 		fit();
 		window.addEventListener('resize', fit);
+		const release = keepAwake();
 		const clock = setInterval(() => (now = new Date()), 1000 * 15);
 		return () => {
 			window.removeEventListener('resize', fit);
+			release();
 			clearInterval(clock);
 		};
 	});
@@ -107,7 +114,7 @@
 	}
 </script>
 
-<div class="viewport">
+<main class="viewport">
 <div class="tv" style="transform: translate(-50%, -50%) scale({scale})">
 	<StatusBar />
 	<header>
@@ -169,6 +176,8 @@
 									<StandingsTable standings={store.view.standings[gi]} compact />
 								{/each}
 							</div>
+						{:else if slide.key === 'next'}
+							<div class="next-big"><UpNext /></div>
 						{:else if slide.key === 'ko'}
 							{#if stage === 'semi'}
 								<div class="mini-bracket"><Bracket compact rounds={['SF', 'F']} /></div>
@@ -189,7 +198,7 @@
 		</div>
 	{/if}
 </div>
-</div>
+</main>
 
 <HighlightOverlay variant="stage" />
 
@@ -352,6 +361,9 @@
 	/* Bestwerte füllen die Fläche statt oben zu kleben */
 	.stats-big {
 		zoom: 1.35;
+	}
+	.next-big {
+		zoom: 1.2;
 	}
 	.slide-head {
 		display: grid;

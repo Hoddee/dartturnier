@@ -13,6 +13,7 @@
 	import { store } from '$lib/data/store.svelte';
 	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, upcomingForBoard } from '$lib/logic/derive';
 	import type { Dart } from '$lib/engine/types';
+	import { keepAwake } from '$lib/wakelock';
 
 	const board = $derived(Number(page.params.nr));
 	let key = $state<string | null>(null);
@@ -21,23 +22,7 @@
 		key = loadBoardKey();
 		if (!key) void goto('/board');
 		// Bildschirm wach halten
-		let lock: { release: () => Promise<void> } | null = null;
-		const requestLock = async () => {
-			try {
-				lock = await (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<typeof lock> } }).wakeLock?.request(
-					'screen'
-				) ?? null;
-			} catch {
-				/* nicht unterstützt */
-			}
-		};
-		void requestLock();
-		const onVis = () => document.visibilityState === 'visible' && requestLock();
-		document.addEventListener('visibilitychange', onVis);
-		return () => {
-			document.removeEventListener('visibilitychange', onVis);
-			void lock?.release();
-		};
+		return keepAwake();
 	});
 
 	const players = $derived(store.view.players);
@@ -192,7 +177,7 @@
 
 <svelte:head><title>Scheibe {board}</title></svelte:head>
 
-<div class="app">
+<main class="app">
 	<StatusBar />
 	<header class="bar">
 		<Logos size={2.4} />
@@ -231,6 +216,8 @@
 			<button class="btn primary" onclick={() => (menuOpen = false)}>Zurück zum Spiel</button>
 		</div>
 	{/if}
+
+	{#if scoring}<h1 class="sr-only">Scheibe {board} – Punkte eintragen</h1>{/if}
 
 	{#if sync?.problem}
 		<p class="problem" role="status">{sync.problem}</p>
@@ -357,7 +344,7 @@
 			{/if}
 		{/if}
 	</main>
-</div>
+</main>
 
 <style>
 	.app {

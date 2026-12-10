@@ -64,11 +64,9 @@
 		border: 2px solid var(--line);
 		border-radius: var(--r-lg);
 		padding: 0.7rem 1rem;
-		opacity: 0.72;
 		min-width: 0;
 	}
 	.p.active {
-		opacity: 1;
 		border-color: var(--blue);
 		background: linear-gradient(180deg, rgba(59, 130, 240, 0.2), var(--navy-850) 70%);
 	}

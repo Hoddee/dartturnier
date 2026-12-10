@@ -75,7 +75,7 @@
 <StatusBar />
 <header class="top">
 	<div class="inner">
-		<a href="/" class="brand" title="Zur Live-Seite"><Logos size={2.6} /> <strong>Turnierleitung</strong></a>
+		<a href="/" class="brand" title="Zur Live-Seite"><Logos size={2.6} /> <h1 class="brand-title">Turnierleitung</h1></a>
 		<a class="btn small ghost" href="/">Live-Seite</a>
 		<a class="btn small ghost hide-sm" href="/tv" target="_blank" rel="noopener">TV-Ansicht</a>
 		{#if session}
@@ -132,6 +132,10 @@
 {/if}
 
 <style>
+	.brand-title {
+		font-size: 1.15rem;
+		margin: 0;
+	}
 	.inner {
 		max-width: 70rem;
 		margin: 0 auto;
@@ -175,8 +179,13 @@
 		.hide-sm {
 			display: none;
 		}
-		.brand strong {
-			display: none;
+		.brand .brand-title {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
 		}
 		.top .inner {
 			gap: 0.5rem;

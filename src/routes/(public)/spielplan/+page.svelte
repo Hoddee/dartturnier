@@ -22,7 +22,7 @@
 
 <h2>Spielplan nach Scheiben</h2>
 <p class="muted intro">
-	{#if dateLabel}{dateLabel}, Beginn {store.data.settings.start_time} Uhr. {/if}Jede Scheibe spielt ihre Liste von oben nach unten
+	{#if dateLabel}{dateLabel}, Beginn {store.data.settings.start_time} Uhr.&nbsp;{/if}Jede Scheibe spielt ihre Liste von oben nach unten
 	ab. Die Uhrzeiten sind ein Richtwert: Gespielt wird, sobald die Scheibe frei ist.
 </p>
 

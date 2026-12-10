@@ -13,6 +13,7 @@
 
 	--blue: #3b82f0; /* Wappenblau, aufgehellt für dunklen Grund */
 	--blue-strong: #1a56c4; /* Wappenblau original */
+	--link: #7fb0ff; /* Linkfarbe, AA-Kontrast auf allen Navy-Flächen */
 	--red: #ec2330; /* Milchhäusle-Stern */
 	--green: #22a865; /* grünes Feld der Dartscheibe: Checkout */
 	--gold: #f2c14e; /* Sieger */
@@ -75,7 +76,8 @@ h3 {
 }
 
 a {
-	color: var(--blue);
+	color: var(--link);
+	text-underline-offset: 0.18em;
 }
 
 .num {
@@ -136,7 +138,7 @@ textarea {
 }
 
 .btn.primary:hover:not(:disabled) {
-	background: var(--blue);
+	background: #2463d8;
 }
 
 .btn.danger {
@@ -179,8 +181,28 @@ label {
 }
 
 :focus-visible {
-	outline: 3px solid var(--blue);
+	outline: 3px solid var(--link);
 	outline-offset: 2px;
+}
+
+/* Bewegung reduzieren, wenn das Gerät es wünscht */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Mindestgröße für Touch-Ziele */
+.btn {
+	min-height: 2.5rem;
+}
+.btn.small {
+	min-height: 2rem;
 }
 
 /* ---- Tabellen ---- */

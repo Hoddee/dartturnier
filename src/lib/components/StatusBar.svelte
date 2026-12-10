@@ -2,6 +2,8 @@
 	import { store } from '$lib/data/store.svelte';
 </script>
 
+{#if store.demo || store.status === 'error' || (store.status === 'ready' && !store.connected)}
+<aside aria-label="Hinweise">
 {#if store.demo}
 	<div class="bar demo">
 		<span>Demo-Modus: Daten nur in diesem Browser</span>
@@ -9,12 +11,14 @@
 	</div>
 {/if}
 {#if store.status === 'error'}
-	<div class="bar error">
+	<div class="bar error" role="alert">
 		Turnierdaten konnten nicht geladen werden: {store.error}
 		<button class="btn small" onclick={() => store.reload()}>Erneut laden</button>
 	</div>
 {:else if store.status === 'ready' && !store.connected}
-	<div class="bar warn">Verbindung unterbrochen, die Anzeige aktualisiert sich wieder, sobald das Netz zurück ist.</div>
+	<div class="bar warn" role="status">Verbindung unterbrochen, die Anzeige aktualisiert sich wieder, sobald das Netz zurück ist.</div>
+{/if}
+</aside>
 {/if}
 
 <style>
