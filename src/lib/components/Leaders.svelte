@@ -80,6 +80,7 @@
 		text-overflow: ellipsis;
 	}
 	li .num {
+		white-space: nowrap;
 		font-size: 1.2rem;
 		font-weight: 600;
 	}

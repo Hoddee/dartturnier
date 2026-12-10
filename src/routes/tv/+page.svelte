@@ -7,6 +7,7 @@
 	import StandingsTable from '$lib/components/StandingsTable.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
+	import Ceremony from '$lib/components/Ceremony.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import { BOARD_COUNT } from '$lib/logic/plans';
 	import { currentMatchForBoard } from '$lib/logic/derive';
@@ -19,6 +20,7 @@
 	const boards = Array.from({ length: BOARD_COUNT }, (_, i) => i + 1);
 	const koStarted = $derived(store.data.matches.some((m) => m.stage === 'ko' && (m.player_a || m.player_b)));
 	const groupCount = $derived(store.view.standings.length);
+	const champion = $derived(store.data.matches.some((m) => m.id === 'F-1' && m.status === 'finished' && m.winner_id));
 
 	const current = $derived(boards.map((b) => ({ board: b, match: currentMatchForBoard(store.data.matches, b) })));
 	const liveBoards = $derived(current.filter((c) => c.match?.status === 'live').map((c) => c.board));
@@ -62,6 +64,11 @@
 		out.push(stats);
 		return out;
 	});
+
+	// Inhalt der unteren Fläche automatisch so skalieren, dass er immer ganz hineinpasst
+	let availH = $state(0);
+	let innerH = $state(0);
+	const fitScale = $derived(innerH > availH && availH > 0 ? availH / innerH : 1);
 
 	let index = $state(0);
 	let now = $state(new Date());
@@ -113,7 +120,9 @@
 		</div>
 	</header>
 
-	{#if stage === 'final'}
+	{#if champion}
+		<Ceremony />
+	{:else if stage === 'final'}
 		<section class="final">
 			<div class="final-title"><span>Finale</span></div>
 			{#each stageBoards as b (b)}
@@ -135,12 +144,14 @@
 	{:else}
 		<section class="boards">
 			{#each boards as b (b)}
-				<BoardLive board={b} large />
+				<div class="zoom" style="zoom: 1.12"><BoardLive board={b} large /></div>
 			{/each}
 		</section>
 	{/if}
 
-	{#if !focusMode}
+	{#if champion}
+		<!-- Siegerehrung braucht keine Rotation -->
+	{:else if !focusMode}
 		<section class="rotator" class:small={stage !== 'normal'}>
 			{#if slide}
 				<div class="slide-head">
@@ -150,7 +161,8 @@
 					</div>
 				</div>
 				{#key slide.key}
-					<div class="slide">
+					<div class="slide" bind:clientHeight={availH}>
+					<div class="fit-inner" bind:offsetHeight={innerH} style="width: {100 / fitScale}%; transform: translate(-50%, -50%) scale({fitScale})">
 						{#if slide.groups}
 							<div class="groups">
 								{#each slide.groups as gi (gi)}
@@ -164,8 +176,9 @@
 								<Bracket compact />
 							{/if}
 						{:else}
-							<Leaders limit={stage === 'normal' ? 5 : 3} />
+							<div class:stats-big={stage === 'normal'}><Leaders limit={stage === 'normal' ? 5 : 3} /></div>
 						{/if}
+					</div>
 					</div>
 				{/key}
 			{/if}
@@ -226,13 +239,18 @@
 	:global(:fullscreen) .fs {
 		display: none;
 	}
+	/* Vier Scheiben als 2 × 2: volle Namen, größere Restwerte */
 	.boards {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.9rem 1.25rem;
 	}
 	.boards :global(.board .rest) {
-		font-size: 4.4rem;
+		font-size: 5rem;
+		line-height: 1;
+	}
+	.boards :global(.board .waiting) {
+		margin: 0.4rem 0 0.2rem;
 	}
 	.boards :global(.board footer) {
 		padding-top: 0.25rem;
@@ -319,6 +337,21 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
+		min-height: 0;
+	}
+	.slide {
+		flex: 1;
+		position: relative;
+		overflow: hidden;
+	}
+	.fit-inner {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+	}
+	/* Bestwerte füllen die Fläche statt oben zu kleben */
+	.stats-big {
+		zoom: 1.35;
 	}
 	.slide-head {
 		display: grid;
