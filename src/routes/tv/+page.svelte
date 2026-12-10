@@ -17,17 +17,12 @@
 	const koStarted = $derived(store.data.matches.some((m) => m.stage === 'ko' && (m.player_a || m.player_b)));
 	const groupCount = $derived(store.view.standings.length);
 
+	// Nur die laufende Phase zeigen: in der Gruppenphase alle Tabellen auf einmal (kein KO-Baum),
+	// sobald die KO-Runde begonnen hat nur noch den Turnierbaum (keine Gruppentabellen).
 	const slides = $derived.by((): Slide[] => {
 		const out: Slide[] = [];
-		const groupSlides: Slide[] = [];
-		for (let i = 0; i < groupCount; i += 4) {
-			const idx = [i, i + 1, i + 2, i + 3].filter((x) => x < groupCount);
-			const ids = idx.map((x) => store.view.standings[x].group.id);
-			groupSlides.push({ key: `g${i}`, title: `Gruppen ${ids[0]} bis ${ids[ids.length - 1]}`, groups: idx });
-		}
-		// In der KO-Phase zuerst der Turnierbaum
-		if (koStarted) out.push({ key: 'ko', title: 'KO-Runde' }, ...groupSlides);
-		else out.push(...groupSlides, { key: 'ko', title: 'KO-Runde' });
+		if (koStarted) out.push({ key: 'ko', title: 'KO-Runde' });
+		else if (groupCount) out.push({ key: 'groups', title: 'Gruppenphase', groups: [...Array(groupCount).keys()] });
 		out.push({ key: 'stats', title: 'Turnier-Bestwerte' });
 		return out;
 	});
@@ -224,6 +219,12 @@
 		gap: 1rem;
 	}
 	.groups :global(table.data) {
-		font-size: 1.1rem;
+		font-size: 1.05rem;
+	}
+	/* 8 Gruppen in zwei Reihen: etwas enger, damit alles auf einen Bildschirm passt */
+	.groups :global(table.data td),
+	.groups :global(table.data th) {
+		padding-top: 0.3rem;
+		padding-bottom: 0.3rem;
 	}
 </style>
