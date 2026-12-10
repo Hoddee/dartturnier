@@ -9,27 +9,72 @@
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import { BOARD_COUNT } from '$lib/logic/plans';
+	import { currentMatchForBoard } from '$lib/logic/derive';
 
-	const ROTATE_MS = 15000;
+	/** Anzeigedauer je Seite: die Live-Spiele bleiben am längsten stehen. */
+	const DURATION: Record<string, number> = { focus: 30000, groups: 20000, ko: 20000, stats: 12000 };
 
 	type Slide = { key: string; title: string; groups?: number[] };
 
+	const boards = Array.from({ length: BOARD_COUNT }, (_, i) => i + 1);
 	const koStarted = $derived(store.data.matches.some((m) => m.stage === 'ko' && (m.player_a || m.player_b)));
 	const groupCount = $derived(store.view.standings.length);
+
+	const current = $derived(boards.map((b) => ({ board: b, match: currentMatchForBoard(store.data.matches, b) })));
+	const liveBoards = $derived(current.filter((c) => c.match?.status === 'live').map((c) => c.board));
+
+	/**
+	 * Bühne je nach Turnierphase:
+	 * - normal: alle vier Scheiben + wechselnde Tabellen, dazwischen Live-Fokus
+	 * - semi: Halbfinale / Spiel um Platz 3 – nur die Scheiben mit Spiel, groß
+	 * - final: das Finale riesig in der Mitte
+	 */
+	const stage = $derived.by((): 'normal' | 'semi' | 'final' => {
+		const rounds = current.filter((c) => c.match?.stage === 'ko').map((c) => c.match!.round);
+		// Finale allein auf der Bühne, sobald das Spiel um Platz 3 durch ist
+		if (rounds.includes('F') && !rounds.includes('P3')) return 'final';
+		if (rounds.includes('SF') || rounds.includes('P3')) return 'semi';
+		return 'normal';
+	});
+	const stageBoards = $derived(
+		stage === 'final'
+			? current.filter((c) => c.match && c.match.round === 'F').map((c) => c.board)
+			: current.filter((c) => c.match).map((c) => c.board)
+	);
 
 	// Nur die laufende Phase zeigen: in der Gruppenphase alle Tabellen auf einmal (kein KO-Baum),
 	// sobald die KO-Runde begonnen hat nur noch den Turnierbaum (keine Gruppentabellen).
 	const slides = $derived.by((): Slide[] => {
+		const main: Slide | null = koStarted
+			? { key: 'ko', title: 'KO-Runde' }
+			: groupCount
+				? { key: 'groups', title: 'Gruppenphase', groups: [...Array(groupCount).keys()] }
+				: null;
+		const stats: Slide = { key: 'stats', title: 'Turnier-Bestwerte' };
+		const focus: Slide = { key: 'focus', title: 'Live' };
+		if (stage === 'final') return [stats];
+		if (stage === 'semi') return [{ key: 'ko', title: 'Weg ins Finale' }, stats];
 		const out: Slide[] = [];
-		if (koStarted) out.push({ key: 'ko', title: 'KO-Runde' });
-		else if (groupCount) out.push({ key: 'groups', title: 'Gruppenphase', groups: [...Array(groupCount).keys()] });
-		out.push({ key: 'stats', title: 'Turnier-Bestwerte' });
+		const hasLive = liveBoards.length > 0;
+		if (hasLive) out.push(focus);
+		if (main) out.push(main);
+		if (hasLive) out.push({ ...focus, key: 'focus2' });
+		out.push(stats);
 		return out;
 	});
 
 	let index = $state(0);
 	let now = $state(new Date());
 	const slide = $derived(slides[index % Math.max(1, slides.length)]);
+	const focusMode = $derived(stage === 'normal' && !!slide?.key.startsWith('focus') && liveBoards.length > 0);
+	const focusZoom = $derived([2.1, 1.55, 1.3, 1.3][Math.min(liveBoards.length, 4) - 1] ?? 1);
+
+	$effect(() => {
+		const key = slide?.key ?? '';
+		const ms = DURATION[key.replace(/\d+$/, '')] ?? 15000;
+		const t = setTimeout(() => (index = (index + 1) % Math.max(1, slides.length)), ms);
+		return () => clearTimeout(t);
+	});
 
 	// Die Ansicht ist für 1920 × 1080 gebaut und wird auf jede Bildschirmgröße skaliert,
 	// damit sie auf jedem Fernseher/Beamer gleich aussieht.
@@ -43,11 +88,9 @@
 	onMount(() => {
 		fit();
 		window.addEventListener('resize', fit);
-		const rot = setInterval(() => (index = (index + 1) % Math.max(1, slides.length)), ROTATE_MS);
 		const clock = setInterval(() => (now = new Date()), 1000 * 15);
 		return () => {
 			window.removeEventListener('resize', fit);
-			clearInterval(rot);
 			clearInterval(clock);
 		};
 	});
@@ -70,37 +113,68 @@
 		</div>
 	</header>
 
-	<section class="boards">
-		{#each Array.from({ length: BOARD_COUNT }, (_, i) => i + 1) as b (b)}
-			<BoardLive board={b} large />
-		{/each}
-	</section>
+	{#if stage === 'final'}
+		<section class="final">
+			<div class="final-title"><span>Finale</span></div>
+			{#each stageBoards as b (b)}
+				<div class="zoom" style="zoom: 1.9"><BoardLive board={b} large /></div>
+			{/each}
+		</section>
+	{:else if stage === 'semi'}
+		<section class="semi" style="--n: {Math.max(1, stageBoards.length)}">
+			{#each stageBoards as b (b)}
+				<div class="zoom" style="zoom: {stageBoards.length > 1 ? 1.45 : 1.6}"><BoardLive board={b} large /></div>
+			{/each}
+		</section>
+	{:else if focusMode}
+		<section class="focus" class:two-rows={liveBoards.length > 2} style="--n: {Math.min(2, liveBoards.length)}">
+			{#each liveBoards as b (b)}
+				<div class="zoom" style="zoom: {focusZoom}"><BoardLive board={b} large /></div>
+			{/each}
+		</section>
+	{:else}
+		<section class="boards">
+			{#each boards as b (b)}
+				<BoardLive board={b} large />
+			{/each}
+		</section>
+	{/if}
 
-	<section class="rotator">
-		{#if slide}
-			<div class="slide-head">
-				<h2>{slide.title}</h2>
-				<div class="dots" aria-hidden="true">
-					{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
+	{#if !focusMode}
+		<section class="rotator" class:small={stage !== 'normal'}>
+			{#if slide}
+				<div class="slide-head">
+					<h2>{slide.title}</h2>
+					<div class="dots" aria-hidden="true">
+						{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
+					</div>
 				</div>
-			</div>
-			{#key slide.key}
-				<div class="slide">
-					{#if slide.groups}
-						<div class="groups">
-							{#each slide.groups as gi (gi)}
-								<StandingsTable standings={store.view.standings[gi]} compact />
-							{/each}
-						</div>
-					{:else if slide.key === 'ko'}
-						<Bracket compact />
-					{:else}
-						<Leaders limit={5} />
-					{/if}
-				</div>
-			{/key}
-		{/if}
-	</section>
+				{#key slide.key}
+					<div class="slide">
+						{#if slide.groups}
+							<div class="groups">
+								{#each slide.groups as gi (gi)}
+									<StandingsTable standings={store.view.standings[gi]} compact />
+								{/each}
+							</div>
+						{:else if slide.key === 'ko'}
+							{#if stage === 'semi'}
+								<div class="mini-bracket"><Bracket compact rounds={['SF', 'F']} /></div>
+							{:else}
+								<Bracket compact />
+							{/if}
+						{:else}
+							<Leaders limit={stage === 'normal' ? 5 : 3} />
+						{/if}
+					</div>
+				{/key}
+			{/if}
+		</section>
+	{:else}
+		<div class="focus-dots" aria-hidden="true">
+			{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
+		</div>
+	{/if}
 </div>
 </div>
 
@@ -170,6 +244,76 @@
 	}
 	.boards :global(.board) {
 		min-height: 0;
+	}
+	/* Live-Fokus: nur laufende Spiele, so groß wie möglich */
+	.focus,
+	.semi {
+		flex: 1;
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		gap: 1.25rem;
+		align-content: center;
+		animation: fade 0.6s ease;
+	}
+	/* 3–4 Live-Spiele: 2 × 2, ein einzelnes drittes Spiel mittig */
+	.focus.two-rows {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+	.focus.two-rows .zoom {
+		width: calc(50% - 0.625rem);
+	}
+	.semi {
+		flex: 0 0 auto;
+	}
+	.semi[style*='--n: 1'] {
+		grid-template-columns: minmax(0, 78%);
+		justify-content: center;
+	}
+	.mini-bracket {
+		max-width: 1100px;
+		margin: 0 auto;
+	}
+	.final {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+	.final .zoom {
+		width: 72%;
+	}
+	.final-title span {
+		display: inline-block;
+		font-size: 2.6rem;
+		font-weight: 800;
+		letter-spacing: 0.25em;
+		text-transform: uppercase;
+		color: var(--gold);
+		text-shadow: 0 0 30px rgba(242, 193, 78, 0.35);
+	}
+	.zoom {
+		min-width: 0;
+	}
+	.focus-dots {
+		display: flex;
+		justify-content: center;
+		gap: 0.4rem;
+	}
+	.focus-dots span {
+		width: 0.6rem;
+		height: 0.6rem;
+		border-radius: 50%;
+		background: var(--navy-700);
+	}
+	.focus-dots span.on {
+		background: var(--blue);
+	}
+	.rotator.small {
+		flex: 0 0 auto;
 	}
 	.rotator {
 		flex: 1;

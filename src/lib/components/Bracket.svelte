@@ -7,10 +7,11 @@
 	interface Props {
 		/** Platzsparend für den Fernseher */
 		compact?: boolean;
+		/** Nur diese Runden zeigen (z. B. ab dem Halbfinale nur noch den Weg ins Finale) */
+		rounds?: KoRound[];
 	}
-	let { compact = false }: Props = $props();
-
-	const ROUNDS: KoRound[] = ['R16', 'QF', 'SF', 'F'];
+	let { compact = false, rounds = ['R16', 'QF', 'SF', 'F'] }: Props = $props();
+	const ROUNDS = $derived(rounds);
 	const groupIds = $derived(store.view.groups.map((g) => g.id));
 	const placeholders = $derived(koPlaceholders(groupIds.length === 8 ? groupIds : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']));
 	const byId = $derived(new Map(store.data.matches.filter((m) => m.stage === 'ko').map((m) => [m.id, m])));
@@ -28,7 +29,7 @@
 	}
 </script>
 
-<div class="bracket" class:compact>
+<div class="bracket" class:compact style="--cols: {ROUNDS.length}">
 	{#each ROUNDS as round (round)}
 		<div class="round r-{round}">
 			<h3>{KO_ROUND_LABELS[round]}</h3>
@@ -62,7 +63,7 @@
 <style>
 	.bracket {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(12.5rem, 1fr));
+		grid-template-columns: repeat(var(--cols, 4), minmax(12.5rem, 1fr));
 		gap: 1rem;
 		overflow-x: auto;
 		padding-bottom: 0.5rem;
