@@ -28,7 +28,7 @@
 		try {
 			const ok = await store.backend.checkBoardKey(key.trim());
 			if (!ok) {
-				error = 'Der Board-Schlüssel stimmt nicht. Die Turnierleitung findet ihn im Admin-Bereich unter Einstellungen.';
+				error = 'Die PIN stimmt nicht. Die Turnierleitung findet sie im Admin-Bereich unter Einstellungen.';
 				return;
 			}
 			saveBoardKey(key.trim());
@@ -60,8 +60,8 @@
 			</div>
 		</fieldset>
 
-		<label for="key">Board-Schlüssel</label>
-		<input id="key" type="password" autocomplete="off" bind:value={key} placeholder="von der Turnierleitung" />
+		<label for="key">Board-PIN</label>
+		<input id="key" type="password" autocomplete="off" bind:value={key} placeholder="PIN" inputmode="numeric" />
 
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 

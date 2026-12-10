@@ -14,6 +14,11 @@
 	const groupStarted = $derived(groupMatches.some((m) => m.status !== 'scheduled'));
 	const koStarted = $derived(koMatches.some((m) => m.status !== 'scheduled'));
 	const eightGroups = $derived(groups.length === 8);
+	const groupsFull = $derived(
+		groups.length > 0 &&
+			groups.every((g) => g.playerIds.length === 4) &&
+			store.data.players.every((p) => groups.some((g) => g.playerIds.includes(p.id)))
+	);
 	const assignments = $derived(
 		eightGroups ? r16Assignments(groups.map((g) => g.id), standings, koMatches) : []
 	);
@@ -108,7 +113,10 @@
 		{#if groupStarted}
 			<p class="muted">Die Gruppenphase läuft, der Plan kann nicht mehr neu erstellt werden.</p>
 		{:else}
-			<button class="btn primary" onclick={createSchedule} disabled={ui.busy}>
+			{#if !groupsFull}
+				<p class="warn">Noch nicht alle Spieler eingeteilt bzw. nicht alle Gruppen voll (je 4 Spieler).</p>
+			{/if}
+			<button class="btn primary" onclick={createSchedule} disabled={ui.busy || !groupsFull}>
 				{groupMatches.length ? 'Spielplan neu erstellen' : 'Spielplan erstellen'}
 			</button>
 		{/if}

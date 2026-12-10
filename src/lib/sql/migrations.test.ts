@@ -62,7 +62,7 @@ beforeAll(async () => {
 	for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
 		await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
 	}
-	await db.exec(`insert into app_secrets (key, value) values ('board_key', '${KEY}')`);
+	await db.exec(`insert into app_secrets (key, value) values ('board_key', '${KEY}') on conflict (key) do update set value = excluded.value`);
 	await db.exec(`
 		insert into players (id, name) values
 			('00000000-0000-0000-0000-00000000000a', 'Anna'),
@@ -204,7 +204,7 @@ describe('Supabase-Migrationen', () => {
 
 	it('Turnierleitung: Board-Schlüssel setzen und Match zurücksetzen', async () => {
 		await asRole('authenticated', async () => {
-			await errorOf(db.query(`select admin_set_board_key('kurz')`));
+			await errorOf(db.query(`select admin_set_board_key('abc')`));
 			await db.query(`select admin_set_board_key('neuer-schluessel-123')`);
 			await db.query(`select reset_match('A-1-1')`);
 		});

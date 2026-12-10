@@ -94,14 +94,12 @@
 	}
 
 	async function saveKey() {
-		const ok = await ui.run(() => store.backend.setBoardKey(boardKey), 'Board-Schlüssel gespeichert');
+		const ok = await ui.run(() => store.backend.setBoardKey(boardKey), 'Board-PIN gespeichert');
 		if (ok) boardKey = '';
 	}
 
 	function generateKey() {
-		const words = ['bull', 'triple', 'double', 'check', 'oche', 'flight', 'shaft', 'tops', 'madhouse', 'maximum'];
-		const pick = () => words[Math.floor(Math.random() * words.length)];
-		boardKey = `${pick()}-${pick()}-${Math.floor(1000 + Math.random() * 9000)}`;
+		boardKey = String(Math.floor(1000 + Math.random() * 9000));
 	}
 
 	async function resetAll() {
@@ -192,25 +190,25 @@
 </section>
 
 <section class="panel">
-	<h2>Board-Schlüssel für die iPads</h2>
+	<h2>Board-PIN für die Tablets</h2>
 	{#if store.demo}
-		<p class="muted">Im Demo-Modus lautet der Schlüssel immer <strong>demo</strong>.</p>
+		<p class="muted">Im Demo-Modus lautet die PIN immer <strong>demo</strong>.</p>
 	{:else}
 		<p class="muted">
-			Damit melden sich die iPads an den Scheiben an. Aus Sicherheitsgründen wird der gespeicherte Schlüssel nicht angezeigt.
-			Nach einer Änderung müssen alle iPads neu eingerichtet werden.
+			Damit melden sich die Tablets an den Scheiben an. Standard-PIN ist <strong>1947</strong>. Nach einer Änderung
+			müssen alle Tablets neu eingerichtet werden.
 		</p>
 		<div class="keyrow">
-			<input type="text" bind:value={boardKey} placeholder="neuer Schlüssel (mind. 8 Zeichen)" autocomplete="off" />
+			<input type="text" bind:value={boardKey} placeholder="neue PIN (mind. 4 Zeichen)" inputmode="numeric" autocomplete="off" />
 			<button class="btn" onclick={generateKey}>Vorschlag</button>
-			<button class="btn primary" onclick={saveKey} disabled={ui.busy || boardKey.trim().length < 8}>Speichern</button>
+			<button class="btn primary" onclick={saveKey} disabled={ui.busy || boardKey.trim().length < 4}>Speichern</button>
 		</div>
 	{/if}
 </section>
 
 <section class="panel danger-zone">
 	<h2>Turnier zurücksetzen</h2>
-	<p class="muted">Löscht alle Spieler, Gruppen, Spiele und Darts. Einstellungen und Board-Schlüssel bleiben erhalten.</p>
+	<p class="muted">Löscht alle Spieler, Gruppen, Spiele und Darts. Einstellungen und Board-PIN bleiben erhalten.</p>
 	<div class="keyrow">
 		<input type="text" bind:value={confirmText} placeholder="zum Bestätigen LÖSCHEN eingeben" />
 		<button class="btn danger" onclick={resetAll} disabled={ui.busy || confirmText !== 'LÖSCHEN'}>Alles löschen</button>

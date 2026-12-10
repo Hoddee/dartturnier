@@ -95,7 +95,7 @@
 		} catch (e) {
 			actionError =
 				e instanceof BackendError && e.code === 'badKey'
-					? 'Board-Schlüssel ungültig. Bitte die Scheibe neu einrichten.'
+					? 'Board-PIN ungültig. Bitte die Scheibe neu einrichten.'
 					: e instanceof Error
 						? e.message
 						: String(e);
@@ -227,7 +227,7 @@
 			{/if}
 			<a class="btn" href="/">Zur Live-Seite</a>
 			<a class="btn" href="/board">Andere Scheibe wählen</a>
-			<button class="btn" onclick={resetKey}>Board-Schlüssel neu eingeben</button>
+			<button class="btn" onclick={resetKey}>Board-PIN neu eingeben</button>
 			<button class="btn primary" onclick={() => (menuOpen = false)}>Zurück zum Spiel</button>
 		</div>
 	{/if}

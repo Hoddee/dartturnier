@@ -5,7 +5,7 @@
 {#if store.demo}
 	<div class="bar demo">
 		<span>Demo-Modus: Daten nur in diesem Browser</span>
-		<span>Board-Schlüssel: <strong>demo</strong></span>
+		<span>Board-PIN: <strong>demo</strong></span>
 	</div>
 {/if}
 {#if store.status === 'error'}

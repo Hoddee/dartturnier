@@ -41,13 +41,27 @@
 		if (ok) input = '';
 	}
 
-	function rename(id: string, old: string, e: Event) {
-		const name = (e.target as HTMLInputElement).value.trim();
-		if (!name || name === old) {
-			(e.target as HTMLInputElement).value = old;
-			return;
+	/** Namen lassen sich jederzeit ändern – auch mit fertigem Spielplan oder laufendem Turnier. */
+	let edits = $state<Record<string, string>>({});
+	const dirty = (id: string, old: string) => edits[id] !== undefined && edits[id].trim() !== old;
+	const clash = (id: string) =>
+		!!edits[id] && players.some((p) => p.id !== id && p.name.toLowerCase() === edits[id].trim().toLowerCase());
+
+	async function rename(id: string, old: string) {
+		const name = (edits[id] ?? '').trim();
+		if (!name || name === old || clash(id)) return;
+		const ok = await ui.run(() => store.backend.renamePlayer(id, name), `${old} heißt jetzt ${name}`);
+		if (ok) delete edits[id];
+	}
+
+	function onNameKey(e: KeyboardEvent, id: string, old: string) {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			void rename(id, old);
+		} else if (e.key === 'Escape') {
+			delete edits[id];
+			(e.target as HTMLInputElement).blur();
 		}
-		void ui.run(() => store.backend.renamePlayer(id, name), 'Name gespeichert');
 	}
 
 	function remove(id: string, name: string) {
@@ -65,7 +79,7 @@
 
 <section class="panel">
 	<h2>Spieler eintragen</h2>
-	<p class="muted">Ein Name pro Zeile. Die Reihenfolge zählt, wenn du die Gruppen „der Reihe nach“ einteilst.</p>
+	<p class="muted">Ein Name pro Zeile.</p>
 	<textarea rows="8" bind:value={input} placeholder={'Anna Weber\nBen Krüger\n…'}></textarea>
 	{#if duplicates.length}
 		<p class="warn">Doppelte Namen: {duplicates.join(', ')}. Bitte unterscheidbar machen (z. B. mit Nachnamen).</p>
@@ -88,7 +102,10 @@
 	{#if players.length === 0}
 		<p class="muted">Noch keine Spieler eingetragen.</p>
 	{:else}
-		<p class="muted hint">Foto antippen, um ein Bild zu wählen. Es wird automatisch quadratisch zugeschnitten und verkleinert.</p>
+		<p class="muted hint">
+			Namen kannst du jederzeit ändern, auch wenn Gruppen und Spielplan schon stehen: einfach reinklicken, tippen, Enter oder
+			„Speichern“. Foto antippen, um ein Bild zu wählen.
+		</p>
 		<ol class="list">
 			{#each players as p (p.id)}
 				<li>
@@ -98,7 +115,26 @@
 						<span class="sr-only">Foto für {p.name} wählen</span>
 					</label>
 					<div class="fields">
-						<input type="text" value={p.name} aria-label="Name" onchange={(e) => rename(p.id, p.name, e)} />
+						<div class="namerow">
+							<input
+								type="text"
+								class="name-input"
+								class:changed={dirty(p.id, p.name)}
+								value={edits[p.id] ?? p.name}
+								aria-label="Name von {p.name}"
+								oninput={(e) => (edits[p.id] = (e.target as HTMLInputElement).value)}
+								onkeydown={(e) => onNameKey(e, p.id, p.name)}
+							/>
+							{#if dirty(p.id, p.name)}
+								<button
+									class="btn small primary"
+									onclick={() => rename(p.id, p.name)}
+									disabled={ui.busy || !edits[p.id]?.trim() || clash(p.id)}>Speichern</button
+								>
+								<button class="btn small" onclick={() => delete edits[p.id]}>Abbrechen</button>
+							{/if}
+						</div>
+						{#if clash(p.id)}<p class="warn small">Diesen Namen gibt es schon.</p>{/if}
 						<div class="row-actions">
 							{#if p.photo_url}
 								<button class="btn small" onclick={() => removePhoto(p.id, p.name)} disabled={ui.busy}>Foto entfernen</button>
@@ -118,6 +154,23 @@
 </section>
 
 <style>
+	.namerow {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+	.name-input {
+		flex: 1;
+		min-width: 10rem;
+	}
+	.name-input.changed {
+		border-color: var(--gold);
+	}
+	.warn.small {
+		font-size: 0.8rem;
+		margin: 0.2rem 0 0;
+	}
 	section + section {
 		margin-top: 1rem;
 	}
