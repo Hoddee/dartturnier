@@ -3,6 +3,7 @@
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
+	import Announcement from '$lib/components/Announcement.svelte';
 	import { store } from '$lib/data/store.svelte';
 
 	let { children } = $props();
@@ -45,6 +46,8 @@
 		</div>
 	</nav>
 </header>
+
+<Announcement />
 
 <main class="inner" id="inhalt" tabindex="-1">
 	<h1 class="sr-only">{pageLabel} – {store.data.settings.name}</h1>

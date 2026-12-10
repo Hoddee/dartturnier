@@ -91,6 +91,9 @@ export interface TournamentSettingsRow {
 	slot_minutes: number;
 	/** Geplante Startzeiten der KO-Runden (HH:MM); R16a/R16b = erste/zweite Achtelfinal-Welle */
 	ko_times: Record<KoTimeKey, string>;
+	/** Durchsage der Turnierleitung (TV + Live-Seite), null = keine */
+	announcement?: string | null;
+	announcement_at?: string | null;
 }
 
 export type KoRoundKey = 'R16' | 'QF' | 'SF' | 'P3' | 'F';
@@ -111,7 +114,9 @@ export const DEFAULT_SETTINGS: TournamentSettingsRow = {
 	event_date: '2026-12-28',
 	start_time: '14:00',
 	slot_minutes: 20,
-	ko_times: { R16a: '18:30', R16b: '19:05', QF: '19:45', SF: '20:35', P3: '21:15', F: '22:00' }
+	ko_times: { R16a: '18:30', R16b: '19:05', QF: '19:45', SF: '20:35', P3: '21:15', F: '22:00' },
+	announcement: null,
+	announcement_at: null
 };
 
 /** Kompletter Datenstand, wie ihn alle Ansichten nutzen. */

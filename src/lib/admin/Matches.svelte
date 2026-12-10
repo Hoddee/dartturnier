@@ -133,7 +133,7 @@
 	{#if list.length === 0}
 		<p class="muted">Keine Spiele in dieser Ansicht.</p>
 	{:else}
-		<div class="scroll">
+		<div class="scroll" role="region" aria-label="Spieleliste" tabindex="-1">
 			<table class="data">
 				<thead>
 					<tr>
@@ -271,6 +271,10 @@
 	}
 	.scroll {
 		overflow-x: auto;
+	}
+	/* auf dem Handy lieber seitlich scrollen als Spalten zerquetschen */
+	.scroll table {
+		min-width: 46rem;
 	}
 	td select {
 		width: 4.2rem;
