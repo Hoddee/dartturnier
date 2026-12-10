@@ -1,28 +1,30 @@
 # Dart-Turnier · SC Fornsbach × Milchhäusle
 
-Turnier-Software für 32 Spieler und 4 Scheiben: iPad-Eingabe an jeder Scheibe, Live-Seite für alle, TV-Ansicht und Turnierleitung. Alles läuft im Browser, die Daten liegen in Supabase und aktualisieren sich live.
+Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe, Live-Seite für alle, TV-Ansicht und Turnierleitung. Alles läuft im Browser, die Daten liegen in Supabase und aktualisieren sich live.
 
 | Adresse | Für wen | Was |
 |---|---|---|
-| `/` | alle (öffentlich) | Live-Stände der 4 Scheiben, letzte Ergebnisse, Fortschritt |
+| `/` | alle (öffentlich) | Live-Stände der 4 Scheiben, „Mein Spieler“ (wann und wo spielt/zählt er), nächste Spiele, letzte Ergebnisse, Siegertreppchen nach dem Finale |
 | `/tabellen`, `/ko`, `/spielplan`, `/statistik` | alle | Gruppentabellen, Turnierbaum, Spielplan je Scheibe, Bestwerte und Statistik aller Spieler |
 | `/spieler/…` | alle | Turnier-Statistik und Spiele eines Spielers |
-| `/tv` | Fernseher | 4 Scheiben live plus wechselnde Ansicht (Gruppen, KO-Runde, Bestwerte) alle 15 Sekunden |
-| `/board` | iPads | Scheibe einrichten, danach Eingabe unter `/board/1` bis `/board/4` |
+| `/tv` | Fernseher | 4 Scheiben live (2 × 2), dazu im Wechsel: Live-Fokus (30 s), alle Gruppentabellen bzw. KO-Baum, nächste Spiele, Bestwerte. Ab dem Halbfinale größere Boards, beim Finale eine eigene Bühne, danach Siegerehrung mit Treppchen |
+| `/board` | Tablets | Scheibe einrichten, danach Eingabe unter `/board/1` bis `/board/4` |
 | `/admin` | Turnierleitung | Spieler, Gruppen, Spielplan, Spiele, Einstellungen |
 
 ## Turnierablauf
 
 - **28.12., Beginn 14:00 Uhr**, Finale geplant um **22:00 Uhr** (Zeiten unter Admin → Einstellungen → Zeitplan).
 - Legs: Gruppenphase und Achtelfinale First to 3, Viertelfinale 4, Halbfinale 5, Spiel um Platz 3 5, Finale 6.
-- **Zähler:** In der Gruppe zählt immer ein Gruppenmitglied, das gerade nicht spielt (fair verteilt: zwei Spieler zweimal, zwei einmal, möglichst nie direkt vor dem eigenen Spiel). Achtelfinale: Spieler der zweiten Welle zählen die erste, die Verlierer der ersten Welle zählen die zweite. Ab dem Viertelfinale ist der Zähler offen und kann unter Admin → Spiele eingetragen werden. Der Zähler gibt die Darts am iPad ein.
+- **Zähler:** In der Gruppe zählt immer ein Gruppenmitglied, das gerade nicht spielt (fair verteilt: zwei Spieler zweimal, zwei einmal, möglichst nie direkt vor dem eigenen Spiel). Achtelfinale: Spieler der zweiten Welle zählen die erste, die Verlierer der ersten Welle zählen die zweite. Ab dem Viertelfinale ist der Zähler offen und kann unter Admin → Spiele eingetragen werden. Der Zähler gibt die Darts am Tablet ein.
 - **Einblendungen:** 180er und High Finishes ab 100 erscheinen groß auf dem TV und als Hinweis auf der Live-Seite.
-- **Spielende:** Das Ergebnis bleibt auf TV und Live-Seite 20 Sekunden stehen; das iPad springt nach 30 Sekunden automatisch zum nächsten Spiel.
+- **Spielende:** Das Ergebnis bleibt auf TV und Live-Seite 20 Sekunden stehen; das Tablet springt nach 30 Sekunden automatisch zum nächsten Spiel.
+- **Durchsage:** Admin → Spiele → „Durchsage an TV & Live-Seite“ (z. B. „10 Minuten Pause“). Erscheint als goldene Leiste, bis sie entfernt wird.
+- **Bildschirm bleibt an:** Tablets und TV halten den Bildschirm wach (Wake Lock), solange die Seite offen ist.
 - **Spielerfotos:** Admin → Spieler, auf den Kreis neben dem Namen tippen. Bilder werden vor dem Hochladen auf 320 × 320 Pixel verkleinert (Supabase Storage, Bucket `player-photos`).
 
 ## 1. Supabase einrichten
 
-Das Projekt **Dartturnier_Software** (`https://ukqddtrmxxughmtrcjqr.supabase.co`) ist eingerichtet: alle Migrationen aus `supabase/migrations/` sind ausgeführt, der Board-Schlüssel ist gesetzt.
+Das Projekt **Dartturnier_Software** (`https://ukqddtrmxxughmtrcjqr.supabase.co`) ist eingerichtet: alle Migrationen aus `supabase/migrations/` sind ausgeführt, die Board-PIN ist **1947**.
 
 Für ein neues Projekt die Dateien in `supabase/migrations/` der Reihe nach im **SQL Editor** ausführen.
 
@@ -39,7 +41,7 @@ npm run dev
 
 Dann `http://localhost:5173` öffnen. Mit deiner `.env` (Supabase-URL und anon-Key) arbeitet die App mit der echten Datenbank.
 
-**Demo-Modus:** Ohne `.env`, oder mit `?demo=1` am Ende der Adresse, läuft alles nur im Browser (Board-Schlüssel `demo`, Login mit beliebigen Daten). Unter Admin → Spielplan gibt es dann Knöpfe, die Spiele automatisch durchsimulieren. Mit `?demo=0` geht es zurück zur echten Datenbank.
+**Demo-Modus:** Ohne `.env`, oder mit `?demo=1` am Ende der Adresse, läuft alles nur im Browser (Board-PIN `demo`, Login mit beliebigen Daten). Unter Admin → Spielplan gibt es dann Knöpfe, die Spiele automatisch durchsimulieren. Mit `?demo=0` geht es zurück zur echten Datenbank.
 
 ## 3. Online stellen (Vercel, kostenlos)
 
@@ -58,16 +60,18 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 
 1. **Admin-Login:** `/admin` mit dem Account aus Supabase (Authentication → Users).
 2. **Spieler:** 32 Namen einfügen, ein Name pro Zeile. Doppelte Namen werden angezeigt.
-3. **Gruppen:** auslosen oder der Reihe nach einteilen. Zwei Spieler nacheinander antippen tauscht sie.
+3. **Gruppen:** Spieler per Drag & Drop in die Gruppen ziehen (oder antippen und Gruppe antippen), „Rest zufällig auslosen“ füllt freie Plätze. In eine volle Gruppe auf einen Spieler ziehen = tauschen. Namen lassen sich unter „Spieler“ jederzeit ändern.
 4. **Spielplan:** „Spielplan erstellen“ legt die 48 Gruppenspiele (12 pro Scheibe) und den KO-Baum an. Gruppen A+E spielen auf Scheibe 1, B+F auf 2, C+G auf 3, D+H auf 4. Kein Spieler hat zwei Spiele direkt hintereinander.
-5. **Einstellungen:** Legs pro Runde (Gruppe: First to 3; KO-Runde aktuell 4/4/5/6), Reihenfolge der Tiebreaker, Turniername. Hier setzt du auch den **Board-Schlüssel**.
-6. **iPads:** auf jedem iPad `/board` öffnen, Scheibe wählen, Board-Schlüssel eingeben. In Safari „Teilen → Zum Home-Bildschirm“, dann mit **Geführter Zugriff** (Einstellungen → Bedienungshilfen) sperren, damit niemand die App verlässt.
+5. **Einstellungen:** Legs pro Runde (Gruppe: First to 3; KO-Runde aktuell 4/4/5/6), Reihenfolge der Tiebreaker, Turniername. Hier änderst du auch die **Board-PIN** (aktuell 1947).
+6. **Tablets:** auf jedem Tablet `/board` öffnen, Scheibe wählen, PIN eingeben. iPad: Safari „Teilen → Zum Home-Bildschirm“, dann **Geführter Zugriff** (Einstellungen → Bedienungshilfen). Android: Chrome „Zum Startbildschirm hinzufügen“, dann **App anheften** (Einstellungen → Sicherheit).
 7. **Fernseher:** `/tv` im Browser öffnen, „Vollbild“ drücken.
-8. **Probelauf:** ein, zwei Spiele mit echten iPads durchspielen und danach unter Admin → Spiele wieder zurücksetzen.
+8. **Probelauf:** ein, zwei Spiele mit echten Tablets durchspielen und danach unter Admin → Spiele wieder zurücksetzen.
+
+**Supabase pausiert kostenlose Projekte** nach rund einer Woche ohne Zugriffe. Vor dem Turnier (und am Turniertag morgens) einmal die Seite öffnen; falls „Turnierdaten konnten nicht geladen werden“ erscheint, im Supabase-Dashboard „Restore project“ drücken.
 
 ## 5. Ablauf am Turniertag
 
-**An der Scheibe:** Das iPad zeigt automatisch das nächste Spiel. Beide Spieler drücken „Bereit“, danach wird nach dem Ausbullen gewählt, wer anwirft. Eingabe Dart für Dart: erst Double oder Triple antippen (falls nötig), dann die Zahl. „25“ ist Single-Bull, mit Double wird daraus Bull (50). „Rückgängig“ nimmt den letzten Dart zurück, auch nach Spielende. Bust, Legwechsel, Anwurfwechsel und Checkout-Vorschläge macht die App selbst. Nach dem Sieg „Weiter zum nächsten Spiel“.
+**An der Scheibe:** Das Tablet zeigt automatisch das nächste Spiel. Beide Spieler drücken „Bereit“, danach wird nach dem Ausbullen gewählt, wer anwirft. Eingabe Dart für Dart: erst Double oder Triple antippen (falls nötig), dann die Zahl. „25“ ist Single-Bull, mit Double wird daraus Bull (50). „Rückgängig“ nimmt den letzten Dart zurück, auch nach Spielende. Bust, Legwechsel, Anwurfwechsel und Checkout-Vorschläge macht die App selbst. Nach dem Sieg „Weiter zum nächsten Spiel“.
 
 **Wenn das WLAN wackelt:** Die Eingabe läuft weiter, oben steht „x Eingaben werden gesendet“. Sobald das Netz zurück ist, wird nachgesendet, nichts zählt doppelt. Ein Handy-Hotspot als Ersatz-WLAN ist trotzdem eine gute Idee.
 
@@ -77,7 +81,7 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 
 **Notfälle (Admin → Spiele):**
 - *Falsch eingegeben, Undo reicht nicht:* „Zurücksetzen“ startet das Spiel an der Scheibe neu.
-- *iPad ausgefallen:* „Ergebnis eintragen“ zählt für die Tabelle, nur ohne Darts für die Statistik.
+- *Tablet ausgefallen:* „Ergebnis eintragen“ zählt für die Tabelle, nur ohne Darts für die Statistik.
 - *Scheibe kaputt:* noch nicht begonnenes Spiel per Auswahl auf eine andere Scheibe legen.
 
 ## Regeln im Code

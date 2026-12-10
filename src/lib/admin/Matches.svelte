@@ -202,7 +202,7 @@
 		</div>
 	{/if}
 	<p class="muted note">
-		„Ergebnis eintragen“ ist für den Notfall (z. B. iPad ausgefallen): Es zählt für die Tabelle, ohne Darts für die
+		„Ergebnis eintragen“ ist für den Notfall (z. B. Tablet ausgefallen): Es zählt für die Tabelle, ohne Darts für die
 		Statistik. „Zurücksetzen“ löscht alle Darts eines Spiels, danach startet es an der Scheibe neu.
 	</p>
 </section>

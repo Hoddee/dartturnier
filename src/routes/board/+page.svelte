@@ -46,7 +46,7 @@
 <main>
 	<Logos size={4} />
 	<h1>Scheibe einrichten</h1>
-	<p class="muted">Einmal pro iPad. Danach zeigt das iPad automatisch immer das nächste Spiel dieser Scheibe.</p>
+	<p class="muted">Einmal pro Tablet. Danach zeigt das Tablet automatisch immer das nächste Spiel dieser Scheibe.</p>
 
 	<form onsubmit={start}>
 		<fieldset>
@@ -71,8 +71,9 @@
 	</form>
 
 	<p class="tip muted">
-		Tipp: In Safari über „Teilen → Zum Home-Bildschirm“ als App ablegen und mit „Geführter Zugriff“ sperren, damit niemand
-		die Seite verlässt.
+		Tipp: Als App auf den Startbildschirm legen und sperren, damit niemand die Seite verlässt. iPad: Safari → „Teilen →
+		Zum Home-Bildschirm“, dann „Geführter Zugriff“. Android: Chrome-Menü → „Zum Startbildschirm hinzufügen“, dann „App
+		anheften“.
 	</p>
 </main>
 
