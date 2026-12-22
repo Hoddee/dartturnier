@@ -1,45 +1,17 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { store } from '$lib/data/store.svelte';
-	import {
-		formatAverage,
-		formatTime,
-		koPlaceholders,
-		matchState,
-		nameOf,
-		plannedStart,
-		roundLabel
-	} from '$lib/logic/derive';
+	import { fav } from '$lib/fav.svelte';
+	import { formatTime, nameOf, plannedStart, roundLabel } from '$lib/logic/derive';
 	import type { MatchRow } from '$lib/db-types';
 	import Avatar from './Avatar.svelte';
+	import MatchCard from './MatchCard.svelte';
 
-	/** „Mein Spieler“: Zuschauer wählen einen Spieler und sehen sofort, wann und wo er dran ist. */
-	const KEY = 'dt-fav-player';
-	let fav = $state<string>('');
-	onMount(() => {
-		try {
-			fav = localStorage.getItem(KEY) ?? '';
-		} catch {
-			/* privater Modus */
-		}
-	});
-	function choose(id: string) {
-		fav = id;
-		try {
-			if (id) localStorage.setItem(KEY, id);
-			else localStorage.removeItem(KEY);
-		} catch {
-			/* egal */
-		}
-	}
-
+	/** „Mein Spieler“: auf der Startseite sofort sehen, wann und wo er dran ist. */
+	const id = $derived(fav.id);
 	const players = $derived(store.view.players);
-	const sorted = $derived([...store.data.players].sort((a, b) => a.name.localeCompare(b.name, 'de')));
-	const valid = $derived(!!fav && !!players[fav]);
-	const placeholders = $derived(koPlaceholders(store.view.groups.map((g) => g.id)));
-
+	const valid = $derived(!!id && !!players[id]);
 	const mine = $derived(
-		valid ? store.data.matches.filter((m) => m.player_a === fav || m.player_b === fav) : []
+		valid ? store.data.matches.filter((m) => m.player_a === id || m.player_b === id) : []
 	);
 	const live = $derived(mine.find((m) => m.status === 'live'));
 	const next = $derived(
@@ -54,7 +26,7 @@
 	const scoring = $derived(
 		valid
 			? store.data.matches
-					.filter((m) => m.scorer_id === fav && m.status !== 'finished')
+					.filter((m) => m.scorer_id === id && m.status !== 'finished')
 					.sort(
 						(a, b) =>
 							(plannedStart(a, store.data.settings, store.data.matches)?.getTime() ?? 0) -
@@ -67,154 +39,103 @@
 	);
 	const out = $derived.by(() => {
 		if (!valid || live || next) return '';
-		if (lastKo && lastKo.winner_id && lastKo.winner_id !== fav) {
+		if (lastKo && lastKo.winner_id && lastKo.winner_id !== id) {
 			if (lastKo.round === 'F') return 'Zweiter Platz – Glückwunsch!';
 			if (lastKo.round === 'P3') return 'Vierter Platz';
 			return `Ausgeschieden im ${roundLabel(lastKo)}`;
 		}
-		if (lastKo?.winner_id === fav && lastKo.round === 'F') return 'Turniersieger! 🏆';
-		if (lastKo?.winner_id === fav && lastKo.round === 'P3') return 'Dritter Platz!';
+		if (lastKo?.winner_id === id && lastKo.round === 'F') return 'Turniersieger! 🏆';
+		if (lastKo?.winner_id === id && lastKo.round === 'P3') return 'Dritter Platz!';
 		return '';
 	});
-	const group = $derived(store.view.standings.find((s) => s.rows.some((r) => r.playerId === fav)));
-	const row = $derived(group?.rows.find((r) => r.playerId === fav));
-	const total = $derived(valid ? store.view.totals[fav] : undefined);
-
-	function opponent(m: MatchRow): string {
-		const isA = m.player_a === fav;
-		const id = isA ? m.player_b : m.player_a;
-		return id ? nameOf(players, id) : (placeholders[m.id]?.[isA ? 1 : 0] ?? 'offen');
-	}
+	const group = $derived(store.view.standings.find((s) => s.rows.some((r) => r.playerId === id)));
+	const row = $derived(group?.rows.find((r) => r.playerId === id));
 	function when(m: MatchRow): string {
 		const t = formatTime(plannedStart(m, store.data.settings, store.data.matches));
-		return t ? `${t} Uhr` : '';
+		return t ? ` um ${t} Uhr` : '';
 	}
-	const liveState = $derived(live ? matchState(live, store.view.dartsByMatch[live.id]) : null);
-	const liveSlot = $derived(live?.player_a === fav ? 0 : 1);
 </script>
 
-<section class="my panel" class:has={valid}>
-	<div class="pick">
-		<label for="fav">Mein Spieler</label>
-		<select id="fav" value={valid ? fav : ''} onchange={(e) => choose((e.target as HTMLSelectElement).value)}>
-			<option value="">– Spieler wählen –</option>
-			{#each sorted as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-		</select>
-	</div>
-
-	{#if valid}
-		<div class="card">
-			<a class="me" href="/spieler/{fav}">
-				<Avatar playerId={fav} size={3.2} />
-				<span class="name">{nameOf(players, fav)}</span>
+{#if valid}
+	<section class="my">
+		<header>
+			<a class="me" href="/spieler/{id}">
+				<Avatar playerId={id} size={2.8} ring />
+				<span class="txt">
+					<span class="lbl">Mein Spieler</span>
+					<strong>{nameOf(players, id)}</strong>
+				</span>
 			</a>
-			<div class="info">
-				{#if live && liveState}
-					<p class="now"><span class="dot"></span> Spielt gerade auf <strong>Scheibe {live.board}</strong></p>
-					<p class="detail">
-						gegen {opponent(live)} · Legs
-						<strong class="num">{liveState.legsWon[liveSlot]}:{liveState.legsWon[liveSlot === 0 ? 1 : 0]}</strong>
-						· noch <strong class="num">{liveState.remaining[liveSlot]}</strong>
-					</p>
-				{:else if next}
-					<p class="now">
-						Als Nächstes{#if when(next)}{' '}um <strong>{when(next)}</strong>{/if}{#if next.board}{' '}auf <strong>Scheibe {next.board}</strong>{/if}
-					</p>
-					<p class="detail">gegen {opponent(next)} · {roundLabel(next)}</p>
-				{:else if out}
-					<p class="now">{out}</p>
-				{:else}
-					<p class="now muted">Gerade kein Spiel geplant.</p>
-				{/if}
-				{#if scoring && scoring.status === 'scheduled'}
-					<p class="detail scorer">
-						{`Zählt${when(scoring) ? ' um ' + when(scoring) : ''} auf Scheibe ${scoring.board}: ${nameOf(players, scoring.player_a, '?')} – ${nameOf(players, scoring.player_b, '?')}`}
-					</p>
-				{/if}
-				<p class="stats muted">
-					{[
-						group && row ? `Gruppe ${group.group.id}: Platz ${row.rank} · ${row.points} Pkt` : '',
-						total && total.stats.dartsThrown > 0 ? `Ø ${formatAverage(total.average)}` : ''
-					]
-						.filter(Boolean)
-						.join(' · ')}
-				</p>
-			</div>
-		</div>
-	{/if}
-</section>
+			{#if group && row}
+				<a class="rank" href="/tabellen?g={group.group.id}">Gruppe {group.group.id}, Platz {row.rank}</a>
+			{/if}
+		</header>
+		{#if live || next}
+			<MatchCard match={(live ?? next)!} focus={id} showQueue />
+		{:else}
+			<p class="out">{out || 'Gerade kein Spiel geplant.'}</p>
+		{/if}
+		{#if scoring && scoring.status === 'scheduled'}
+			<a class="scorer" href="/spiel/{scoring.id}">
+				Zählt{when(scoring)} auf Scheibe {scoring.board}: {nameOf(players, scoring.player_a, '?')} – {nameOf(players, scoring.player_b, '?')}
+			</a>
+		{/if}
+	</section>
+{/if}
 
 <style>
 	.my {
-		margin-bottom: 1rem;
 		display: grid;
-		gap: 0.75rem;
+		gap: 0.7rem;
+		padding: 0.9rem;
+		border: 1px solid var(--blue);
+		border-radius: var(--r-lg);
+		background: linear-gradient(160deg, rgba(59, 130, 240, 0.16), transparent 60%), var(--navy-850);
+		min-width: 0;
 	}
-	.pick {
+	header {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 0.75rem;
-		flex-wrap: wrap;
-	}
-	.pick label {
-		font-weight: 700;
-	}
-	.pick select {
-		flex: 1;
-		min-width: 12rem;
-		max-width: 22rem;
-	}
-	.card {
-		display: flex;
-		gap: 1rem;
-		align-items: center;
-		flex-wrap: wrap;
 	}
 	.me {
 		display: flex;
 		align-items: center;
 		gap: 0.7rem;
+		min-width: 0;
 		color: var(--text);
 		text-decoration: none;
 	}
-	.name {
-		font-size: 1.4rem;
-		font-weight: 700;
+	.txt {
+		display: grid;
+		line-height: 1.25;
+		min-width: 0;
 	}
-	.info {
-		flex: 1;
-		min-width: 14rem;
+	.txt strong {
+		font-size: 1.2rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
-	.info p {
-		margin: 0.1rem 0;
-	}
-	.now {
-		font-size: 1.15rem;
-	}
-	.now strong {
-		color: var(--gold);
-	}
-	.detail {
+	.lbl {
+		font-size: 0.82rem;
 		color: var(--text-2);
 	}
+	.rank {
+		flex: none;
+		font-size: 0.88rem;
+		padding: 0.6rem 0;
+	}
+	.out {
+		margin: 0;
+		font-size: 1.1rem;
+		font-weight: 600;
+		color: var(--gold);
+	}
 	.scorer {
-		font-size: 0.9rem;
-	}
-	.stats {
-		font-size: 0.9rem;
-	}
-	.dot {
-		display: inline-block;
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--red);
-		margin-right: 0.2rem;
-		animation: pulse 1.4s ease-in-out infinite;
-	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.35;
-		}
+		font-size: 0.92rem;
+		color: var(--text-2);
+		text-decoration: none;
 	}
 </style>

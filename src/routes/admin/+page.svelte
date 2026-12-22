@@ -3,7 +3,6 @@
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import Groups from '$lib/admin/Groups.svelte';
-	import AnnouncementPanel from '$lib/admin/AnnouncementPanel.svelte';
 	import Matches from '$lib/admin/Matches.svelte';
 	import Players from '$lib/admin/Players.svelte';
 	import Schedule from '$lib/admin/Schedule.svelte';
@@ -123,7 +122,7 @@
 		{#if active === 'players'}<Players />
 		{:else if active === 'groups'}<Groups />
 		{:else if active === 'schedule'}<Schedule />
-		{:else if active === 'matches'}<AnnouncementPanel /><Matches />
+		{:else if active === 'matches'}<Matches />
 		{:else}<Settings />{/if}
 	{/if}
 </main>

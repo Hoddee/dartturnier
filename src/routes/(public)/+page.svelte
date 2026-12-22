@@ -1,43 +1,55 @@
 <script lang="ts">
-	import BoardLive from '$lib/components/BoardLive.svelte';
-	import MyPlayer from '$lib/components/MyPlayer.svelte';
-	import UpNext from '$lib/components/UpNext.svelte';
+	/** Startseite = Menü: Suche, was gerade läuft, und der Weg zu allen Bereichen. */
 	import Avatar from '$lib/components/Avatar.svelte';
+	import Icon, { type IconName } from '$lib/components/Icon.svelte';
+	import MatchCard from '$lib/components/MatchCard.svelte';
+	import MyPlayer from '$lib/components/MyPlayer.svelte';
+	import PlayerSearch from '$lib/components/PlayerSearch.svelte';
 	import { store } from '$lib/data/store.svelte';
-	import { nameOf, roundLabel } from '$lib/logic/derive';
-	import { BOARD_COUNT } from '$lib/logic/plans';
+	import { nameOf } from '$lib/logic/derive';
+	import { KO_ROUND_LABELS, type KoRound } from '$lib/tournament/knockout';
 
 	const players = $derived(store.view.players);
-	const recent = $derived(
-		store.data.matches
-			.filter((m) => m.status === 'finished')
-			.sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''))
-			.slice(0, 8)
-	);
-	const total = $derived(store.data.matches.length);
-	const done = $derived(store.data.matches.filter((m) => m.status === 'finished').length);
-	const champion = $derived(store.data.matches.find((m) => m.id === 'F-1' && m.status === 'finished'));
-	const p3 = $derived(store.data.matches.find((m) => m.id === 'P3-1' && m.status === 'finished'));
-	const otherOf = (m: { player_a: string | null; player_b: string | null } | undefined, id: string | null | undefined) =>
-		m ? (m.player_a === id ? m.player_b : m.player_a) : null;
+	const matches = $derived(store.data.matches);
+	const total = $derived(matches.length);
+	const done = $derived(matches.filter((m) => m.status === 'finished').length);
+	const live = $derived(matches.filter((m) => m.status === 'live').sort((a, b) => (a.board ?? 0) - (b.board ?? 0)));
+	const groupsDone = $derived(store.view.standings.filter((s) => s.complete).length);
+	const koRound = $derived.by(() => {
+		const ko = matches.filter((m) => m.stage === 'ko');
+		if (!ko.some((m) => m.player_a || m.player_b)) return '';
+		const r = (['R16', 'QF', 'SF', 'P3', 'F'] as KoRound[]).find((x) => ko.some((m) => m.round === x && m.status !== 'finished'));
+		return r ? KO_ROUND_LABELS[r] : 'entschieden';
+	});
+	const startsAt = $derived.by(() => {
+		const { event_date, start_time } = store.data.settings;
+		const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event_date ?? '');
+		return m ? `${Number(m[3])}.${Number(m[2])}. um ${start_time} Uhr` : '';
+	});
+
+	const tiles = $derived<{ href: string; icon: IconName; title: string; sub: string; live?: boolean }[]>([
+		{ href: '/live', icon: 'live', title: 'Live', sub: live.length ? `${live.length} ${live.length === 1 ? 'Spiel läuft' : 'Spiele laufen'}` : 'Alle vier Scheiben', live: live.length > 0 },
+		{ href: '/spielplan', icon: 'plan', title: 'Spielplan', sub: total ? `${done} von ${total} gespielt` : 'Wer, wann, wo' },
+		{ href: '/tabellen', icon: 'groups', title: 'Gruppen', sub: groupsDone ? `${groupsDone} von ${store.view.groups.length} fertig` : 'Tabellen A bis H' },
+		{ href: '/ko', icon: 'ko', title: 'KO-Runde', sub: koRound || 'Achtelfinale bis Finale' },
+		{ href: '/spieler', icon: 'players', title: 'Spieler', sub: store.data.players.length ? `${store.data.players.length} dabei` : 'Alle Teilnehmer' },
+		{ href: '/statistik', icon: 'stats', title: 'Statistik', sub: '180er und Finishes' }
+	]);
+
+	const champion = $derived(matches.find((m) => m.id === 'F-1' && m.status === 'finished'));
+	const p3 = $derived(matches.find((m) => m.id === 'P3-1' && m.status === 'finished'));
 	const podium = $derived(
 		champion
 			? [
-					{ place: 2, id: otherOf(champion, champion.winner_id) },
+					{ place: 2, id: champion.player_a === champion.winner_id ? champion.player_b : champion.player_a },
 					{ place: 1, id: champion.winner_id },
 					{ place: 3, id: p3?.winner_id ?? null }
 				]
 			: []
 	);
-	const anyUpcoming = $derived(store.data.matches.some((m) => m.status === 'scheduled' && m.board));
 </script>
 
-{#if total === 0}
-	<section class="panel empty">
-		<h2>Das Turnier hat noch nicht begonnen</h2>
-		<p class="muted">Sobald die Turnierleitung Gruppen und Spielplan angelegt hat, laufen hier die Spielstände live.</p>
-	</section>
-{:else}
+<div class="home">
 	{#if champion}
 		<section class="champion">
 			<p class="muted">Turniersieger</p>
@@ -53,140 +65,107 @@
 				{/each}
 			</div>
 		</section>
+	{:else if done === 0 && live.length === 0 && startsAt}
+		<p class="starts">Los geht’s am <strong>{startsAt}</strong></p>
 	{/if}
 
+	{#if store.data.players.length}<PlayerSearch />{/if}
 	<MyPlayer />
 
-	<div class="boards">
-		{#each Array.from({ length: BOARD_COUNT }, (_, i) => i + 1) as b (b)}
-			<BoardLive board={b} />
+	<nav class="tiles" aria-label="Menü">
+		{#each tiles as t (t.href)}
+			<a href={t.href} class:hot={t.live}>
+				<span class="ico"><Icon name={t.icon} size={28} /></span>
+				<strong>{t.title}</strong>
+				<span class="sub">{#if t.live}<span class="live-dot"></span>{/if}{t.sub}</span>
+			</a>
 		{/each}
-	</div>
+	</nav>
 
-	{#if anyUpcoming && !champion}
-		<section class="next">
-			<h2>Nächste Spiele</h2>
-			<UpNext perBoard={2} stacked />
+	{#if live.length}
+		<section>
+			<h2>Läuft gerade</h2>
+			<div class="cards">
+				{#each live as m (m.id)}<MatchCard match={m} />{/each}
+			</div>
 		</section>
 	{/if}
-
-	<div class="below">
-		<section>
-			<h2>Letzte Ergebnisse</h2>
-			{#if recent.length === 0}
-				<p class="muted">Noch keine Spiele beendet.</p>
-			{:else}
-				<ul class="results">
-					{#each recent as m (m.id)}
-						<li>
-							<span class="r muted">{roundLabel(m)}</span>
-							<span class="p" class:w={m.winner_id === m.player_a}>{nameOf(players, m.player_a)}</span>
-							<span class="score num">{m.legs_a}:{m.legs_b}</span>
-							<span class="p" class:w={m.winner_id === m.player_b}>{nameOf(players, m.player_b)}</span>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-		<section class="progress">
-			<h2>Fortschritt</h2>
-			<p class="num big">{done}<span class="muted"> / {total}</span></p>
-			<p class="muted">Spiele beendet</p>
-			<div class="bar"><span style="width: {total ? (done / total) * 100 : 0}%"></span></div>
-		</section>
-	</div>
-{/if}
+</div>
 
 <style>
-	.boards {
+	.home {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.1rem;
+	}
+	.starts {
+		margin: 0;
+		font-size: 1.15rem;
+		color: var(--text-2);
+	}
+	.starts strong {
+		color: var(--gold);
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 0.6rem;
+	}
+	.tiles {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
+		gap: 0.7rem;
 	}
-	@media (max-width: 820px) {
-		.boards {
-			grid-template-columns: 1fr;
+	@media (min-width: 760px) {
+		.tiles {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
-	.below {
+	.tiles a {
 		display: grid;
-		grid-template-columns: 2fr 1fr;
-		gap: 1.5rem;
-		margin-top: 2rem;
-	}
-	@media (max-width: 820px) {
-		.below {
-			grid-template-columns: 1fr;
-		}
-	}
-	.results {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.results li {
-		display: grid;
-		grid-template-columns: 9.5rem 1fr auto 1fr;
-		gap: 0.75rem;
-		align-items: baseline;
-		padding: 0.5rem 0;
-		border-bottom: 1px solid var(--line);
-	}
-	.results .r {
-		font-size: 0.85rem;
-	}
-	.results .p:last-child {
-		text-align: left;
-	}
-	.results .p:nth-child(2) {
-		text-align: right;
-	}
-	.results .w {
-		font-weight: 700;
-	}
-	.score {
-		font-size: 1.25rem;
-		font-weight: 700;
-	}
-	@media (max-width: 560px) {
-		.results li {
-			grid-template-columns: 1fr auto 1fr;
-		}
-		.results .r {
-			grid-column: 1 / -1;
-		}
-	}
-	.big {
-		font-size: 3.5rem;
-		font-weight: 700;
-		line-height: 1;
-		margin: 0;
-	}
-	.big .muted {
-		font-size: 2rem;
-	}
-	.progress p {
-		margin: 0.2rem 0;
-	}
-	.bar {
-		height: 0.5rem;
+		align-content: start;
+		gap: 0.1rem;
+		min-height: 6.4rem;
+		padding: 0.8rem 0.95rem;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
 		background: var(--navy-800);
-		border-radius: 99px;
-		margin-top: 0.75rem;
-		overflow: hidden;
+		color: var(--text);
+		text-decoration: none;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+		transition: transform 0.12s;
 	}
-	.bar span {
-		display: block;
-		height: 100%;
-		background: var(--blue);
+	.tiles a:active {
+		transform: scale(0.97);
+		background: var(--navy-700);
 	}
-	.empty {
-		text-align: center;
-		padding: 3rem 1.5rem;
+	@media (hover: hover) {
+		.tiles a:hover {
+			background: var(--navy-700);
+		}
+	}
+	.tiles .hot {
+		border-color: rgba(236, 35, 48, 0.6);
+	}
+	.ico {
+		color: var(--link);
+		margin-bottom: 0.35rem;
+	}
+	.tiles strong {
+		font-size: 1.2rem;
+		line-height: 1.2;
+	}
+	.sub {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.9rem;
+		line-height: 1.3;
+		color: var(--text-2);
 	}
 	.champion {
 		text-align: center;
-		margin-bottom: 1.5rem;
 		padding: 1.5rem;
 		border-radius: var(--r-lg);
 		background: radial-gradient(600px 200px at 50% 0%, rgba(242, 193, 78, 0.22), transparent 70%), var(--navy-850);
@@ -194,9 +173,6 @@
 	}
 	.champion p {
 		margin: 0;
-	}
-	.next {
-		margin-top: 2rem;
 	}
 	.podium {
 		display: flex;

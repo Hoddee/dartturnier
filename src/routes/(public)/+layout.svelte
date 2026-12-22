@@ -3,22 +3,32 @@
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
-	import Announcement from '$lib/components/Announcement.svelte';
+	import Icon, { type IconName } from '$lib/components/Icon.svelte';
 	import { store } from '$lib/data/store.svelte';
 
 	let { children } = $props();
 
-	const links = [
-		{ href: '/', label: 'Live' },
-		{ href: '/tabellen', label: 'Gruppen' },
-		{ href: '/ko', label: 'KO-Runde' },
-		{ href: '/spielplan', label: 'Spielplan' },
-		{ href: '/statistik', label: 'Statistik' }
+	/** `tab`: steht am Handy in der Leiste unten (der Rest liegt im Menü). */
+	const links: { href: string; label: string; icon: IconName; tab?: boolean }[] = [
+		{ href: '/', label: 'Menü', icon: 'home', tab: true },
+		{ href: '/live', label: 'Live', icon: 'live', tab: true },
+		{ href: '/spielplan', label: 'Spielplan', icon: 'plan', tab: true },
+		{ href: '/tabellen', label: 'Gruppen', icon: 'groups', tab: true },
+		{ href: '/ko', label: 'KO-Runde', icon: 'ko', tab: true },
+		{ href: '/spieler', label: 'Spieler', icon: 'players' },
+		{ href: '/statistik', label: 'Statistik', icon: 'stats' }
 	];
 
+	const path = $derived(page.url.pathname);
+	const active = $derived(path.startsWith('/spieler') ? '/spieler' : /^\/spiel\/(R16|QF|SF|P3|F)-/.test(path) ? '/ko' : path.startsWith('/spiel/') ? '/spielplan' : path);
 	const pageLabel = $derived(
-		links.find((l) => l.href === page.url.pathname)?.label ??
-			(page.url.pathname.startsWith('/spieler') ? 'Spielerprofil' : 'Turnier')
+		path === '/'
+			? 'Übersicht'
+			: path.startsWith('/spieler/')
+				? 'Spielerprofil'
+				: path.startsWith('/spiel/')
+					? 'Spiel'
+					: (links.find((l) => l.href === path)?.label ?? 'Turnier')
 	);
 	const liveCount = $derived(store.data.matches.filter((m) => m.status === 'live').length);
 </script>
@@ -35,19 +45,17 @@
 			</span>
 		</a>
 		{#if liveCount}
-			<span class="live-count" aria-live="polite"><span class="live-dot" aria-hidden="true"></span> {liveCount} {liveCount === 1 ? 'Spiel' : 'Spiele'} live</span>
+			<a class="live-count" href="/live"><span class="live-dot" aria-hidden="true"></span> {liveCount} live</a>
 		{/if}
 	</div>
-	<nav aria-label="Bereiche">
+	<nav class="desk" aria-label="Bereiche">
 		<div class="inner">
 			{#each links as l (l.href)}
-				<a href={l.href} aria-current={page.url.pathname === l.href ? 'page' : undefined}>{l.label}</a>
+				<a href={l.href} aria-current={active === l.href ? 'page' : undefined}>{l.label}</a>
 			{/each}
 		</div>
 	</nav>
 </header>
-
-<Announcement />
 
 <main class="inner" id="inhalt" tabindex="-1">
 	<h1 class="sr-only">{pageLabel} – {store.data.settings.name}</h1>
@@ -63,6 +71,15 @@
 	<a href="/board">Scheibe einrichten</a>
 	<a href="/admin">Turnierleitung</a>
 </footer>
+
+<nav class="tabbar" aria-label="Hauptmenü">
+	{#each links.filter((l) => l.tab) as l (l.href)}
+		<a href={l.href} aria-current={active === l.href ? 'page' : undefined}>
+			<span class="ti"><Icon name={l.icon} size={24} />{#if l.href === '/live' && liveCount}<i></i>{/if}</span>
+			{l.label}
+		</a>
+	{/each}
+</nav>
 
 <HighlightOverlay variant="toast" />
 
@@ -94,6 +111,8 @@
 		padding: 0 1rem;
 	}
 	.top {
+		/* als App auf dem Startbildschirm liegt die Seite unter der Statusleiste */
+		padding-top: env(safe-area-inset-top);
 		border-bottom: 1px solid var(--line);
 		background: rgba(5, 13, 27, 0.5);
 	}
@@ -126,20 +145,23 @@
 		font-size: 0.9rem;
 	}
 	.live-count {
+		color: var(--text);
+		text-decoration: none;
+		min-height: 2.75rem;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
 		font-weight: 600;
 		white-space: nowrap;
 	}
-	nav {
+	.desk {
 		overflow-x: auto;
 	}
-	nav .inner {
+	.desk .inner {
 		display: flex;
 		gap: 0.25rem;
 	}
-	nav a {
+	.desk a {
 		padding: 0.6rem 0.9rem;
 		color: var(--text-2);
 		text-decoration: none;
@@ -147,10 +169,10 @@
 		border-bottom: 3px solid transparent;
 		white-space: nowrap;
 	}
-	nav a:hover {
+	.desk a:hover {
 		color: var(--text);
 	}
-	nav a[aria-current='page'] {
+	.desk a[aria-current='page'] {
 		color: var(--text);
 		border-bottom-color: var(--blue);
 	}
@@ -173,14 +195,16 @@
 	footer a {
 		color: var(--muted);
 	}
-	@media (max-width: 560px) {
-		nav a {
-			padding: 0.6rem 0.55rem;
-			font-size: 0.92rem;
+	.tabbar {
+		display: none;
+	}
+	@media (max-width: 760px) {
+		.desk {
+			display: none;
 		}
-		nav .inner {
-			gap: 0;
-			justify-content: space-between;
+		.top > .inner {
+			padding-top: 0.5rem;
+			padding-bottom: 0.5rem;
 		}
 		.title .muted {
 			display: none;
@@ -188,8 +212,61 @@
 		.title strong {
 			font-size: 1.15rem;
 		}
-		.live-count {
-			font-size: 0.85rem;
+		main.inner {
+			padding-top: 1rem;
+		}
+		footer.inner {
+			justify-content: center;
+			padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+		}
+		footer a {
+			padding: 0.6rem 0;
+		}
+		.tabbar {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 40;
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			padding-bottom: env(safe-area-inset-bottom);
+			background: var(--navy-950);
+			border-top: 1px solid var(--line-strong);
+		}
+		.tabbar a {
+			display: grid;
+			justify-items: center;
+			align-content: center;
+			gap: 0.15rem;
+			min-height: 3.7rem;
+			color: var(--muted);
+			text-decoration: none;
+			font-size: 0.75rem;
+			font-weight: 600;
+			touch-action: manipulation;
+			-webkit-tap-highlight-color: transparent;
+		}
+		.tabbar a:active {
+			background: var(--navy-800);
+		}
+		.tabbar a[aria-current='page'] {
+			color: #fff;
+		}
+		.tabbar a[aria-current='page'] .ti {
+			background: var(--blue-strong);
+		}
+		.ti {
+			position: relative;
+			padding: 0.12rem 0.95rem;
+			border-radius: 99px;
+		}
+		.ti i {
+			position: absolute;
+			top: 0.05rem;
+			right: 0.7rem;
+			width: 0.5rem;
+			height: 0.5rem;
+			border-radius: 50%;
+			background: var(--red);
 		}
 	}
 </style>

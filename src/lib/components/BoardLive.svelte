@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { store } from '$lib/data/store.svelte';
-	import { currentMatchForBoard, formatTime, koPlaceholders, matchState, nameOf, plannedStart, roundLabel, upcomingForBoard, formatAverage } from '$lib/logic/derive';
+	import { currentMatchForBoard, formatTime, matchState, nameOf, plannedStart, roundLabel, upcomingForBoard, formatAverage } from '$lib/logic/derive';
 	import { checkoutLabels } from '$lib/engine/checkout';
 	import { formatDart } from '$lib/engine/dart';
 	import { threeDartAverage } from '$lib/engine/match';
@@ -46,7 +46,7 @@
 	const next = $derived(upcomingForBoard(store.data.matches, board, 1)[0] ?? null);
 	const ms = $derived(match ? matchState(match, store.data.dartsByMatch[match.id]) : null);
 	const players = $derived(store.view.players);
-	const placeholders = $derived(koPlaceholders(store.view.groups.map((g) => g.id)));
+	const placeholders = $derived(store.view.placeholders);
 	const live = $derived(match?.status === 'live' && match.first_thrower_set);
 
 	// Leg gewonnen: Spielerfeld kurz aufleuchten lassen
@@ -76,6 +76,9 @@
 </script>
 
 <article class="board" class:large class:live>
+	{#if match && !large}
+		<a class="open" href="/spiel/{match.id}" aria-label="Spiel öffnen: {nameOf(players, match.player_a)} gegen {nameOf(players, match.player_b)}"></a>
+	{/if}
 	<header>
 		<span class="label">Scheibe {board}</span>
 		{#if match}
@@ -103,7 +106,7 @@
 				<div class="player" class:active class:legwon={legFlash === slot} class:won class:lost={finishedHold && !won}>
 					<div class="name-row">
 						<Avatar playerId={pid} size={large ? 3 : 2.2} />
-						<a class="name" href="/spieler/{pid}">{nameOf(players, pid)}</a>
+						<span class="name">{nameOf(players, pid)}</span>
 						<span class="legs num" aria-label="Legs">{ms.legsWon[slot]}</span>
 					</div>
 					{#if finishedHold}
@@ -151,7 +154,18 @@
 </article>
 
 <style>
+	.open {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		border-radius: inherit;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.open:active {
+		background: rgba(127, 176, 255, 0.08);
+	}
 	.board {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		background: var(--navy-850);
@@ -297,16 +311,11 @@
 		}
 	}
 	.name {
-		color: var(--text);
-		text-decoration: none;
 		font-weight: 600;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		flex: 1;
-	}
-	.name:hover {
-		text-decoration: underline;
 	}
 	.legs {
 		font-size: 1.6rem;

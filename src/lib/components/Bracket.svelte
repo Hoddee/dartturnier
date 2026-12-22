@@ -36,16 +36,19 @@
 			<div class="matches">
 				{#each defs.filter((d) => d.round === round || (round === 'F' && d.round === 'P3')).sort((x, y) => (x.round === 'P3' ? 1 : 0) - (y.round === 'P3' ? 1 : 0)) as d (d.id)}
 					{@const m = byId.get(d.id)}
-					<div class="match" class:p3={d.round === 'P3'} class:live={m?.status === 'live'} class:done={m?.status === 'finished'}>
+					<svelte:element
+						this={m && !compact ? 'a' : 'div'}
+						href={m && !compact ? `/spiel/${m.id}` : undefined}
+						class="match"
+						class:p3={d.round === 'P3'}
+						class:live={m?.status === 'live'}
+						class:done={m?.status === 'finished'}
+					>
 						{#if d.round === 'P3'}<div class="tag">Spiel um Platz 3</div>{/if}
 						{#each [0, 1] as const as s (s)}
 							{@const x = slot(m, d.id, s)}
 							<div class="line" class:won={x.won} class:empty={!x.pid}>
-								{#if x.pid}
-									<a href="/spieler/{x.pid}">{x.name}</a>
-								{:else}
-									<span>{x.name}</span>
-								{/if}
+								<span class="name">{x.name}</span>
 								<span class="num legs">{x.legs ?? ''}</span>
 							</div>
 						{/each}
@@ -53,7 +56,7 @@
 							{#if m?.status === 'live'}<span class="live-dot"></span> Scheibe {m.board}{:else}
 								First to {m?.legs_to_win ?? d.legsToWin}{#if m?.board} · Scheibe {m.board}{/if}{/if}
 						</div>
-					</div>
+					</svelte:element>
 				{/each}
 			</div>
 		</div>
@@ -88,6 +91,12 @@
 		border: 1px solid var(--line);
 		border-radius: var(--r-md);
 		overflow: hidden;
+		display: block;
+		color: var(--text);
+		text-decoration: none;
+	}
+	a.match:hover {
+		background: var(--navy-800);
 	}
 	.match.live {
 		border-color: var(--red);
@@ -102,18 +111,16 @@
 	.line + .line {
 		border-top: 1px solid var(--line);
 	}
-	.line a {
-		color: var(--text);
-		text-decoration: none;
+	.name {
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	.line.empty span:first-child {
+	.line.empty .name {
 		color: var(--muted);
 		font-size: 0.9rem;
 	}
-	.line.won a {
+	.line.won .name {
 		font-weight: 700;
 		color: var(--gold);
 	}
@@ -154,17 +161,6 @@
 	}
 	.r-F .match.p3 {
 		border-color: var(--line-strong);
-	}
-	/* Handy: Runden untereinander statt Baum */
-	@media (max-width: 700px) {
-		.bracket {
-			grid-template-columns: 1fr;
-			overflow: visible;
-			gap: 1.5rem;
-		}
-		.matches {
-			justify-content: flex-start;
-		}
 	}
 	.r-F .match {
 		border-color: rgba(242, 193, 78, 0.45);

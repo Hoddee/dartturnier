@@ -78,6 +78,8 @@
 		font-weight: 600;
 	}
 	.pl a {
+		display: inline-block;
+		padding: 0.3rem 0;
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -101,6 +103,9 @@
 	}
 	tbody tr:last-child td {
 		border-bottom: none;
+	}
+	.compact .pl a {
+		padding: 0;
 	}
 	.compact table.data td {
 		padding: 0.35rem 0.4rem;

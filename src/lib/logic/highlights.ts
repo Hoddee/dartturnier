@@ -2,6 +2,7 @@
  * Höhepunkte für Einblendungen: 180er und High Finishes (Checkout ab 100).
  */
 import type { MatchRow } from '../db-types';
+import type { Dart } from '../engine/types';
 import type { Data } from './derive';
 import { matchState } from './derive';
 
@@ -15,6 +16,8 @@ export interface Highlight {
 	playerId: string;
 	matchId: string;
 	board: number | null;
+	/** Die geworfenen Darts der Aufnahme (für die Animation) */
+	darts: Dart[];
 }
 
 export function highlightsOf(m: MatchRow, data: Data): Highlight[] {
@@ -26,9 +29,9 @@ export function highlightsOf(m: MatchRow, data: Data): Highlight[] {
 		if (v.bust) return;
 		const playerId = v.player === 0 ? m.player_a! : m.player_b!;
 		if (v.checkout && v.points >= HIGH_FINISH_MIN) {
-			out.push({ key: `${m.id}:${i}:f`, kind: 'finish', value: v.points, playerId, matchId: m.id, board: m.board });
+			out.push({ key: `${m.id}:${i}:f`, kind: 'finish', value: v.points, playerId, matchId: m.id, board: m.board, darts: v.darts });
 		} else if (v.points === 180) {
-			out.push({ key: `${m.id}:${i}:180`, kind: '180', value: 180, playerId, matchId: m.id, board: m.board });
+			out.push({ key: `${m.id}:${i}:180`, kind: '180', value: 180, playerId, matchId: m.id, board: m.board, darts: v.darts });
 		}
 	});
 	return out;

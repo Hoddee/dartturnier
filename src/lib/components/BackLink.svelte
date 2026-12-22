@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { canGoBack } from '$lib/nav';
+
 	interface Props {
 		/** Ziel, falls es keinen Verlauf gibt (z. B. direkt geöffneter Link) */
 		fallback: string;
@@ -8,7 +10,7 @@
 
 	function back(e: MouseEvent) {
 		// Innerhalb der Seite zurück; wurde der Link direkt geöffnet, zur Ersatzseite
-		if (history.length > 1 && document.referrer.startsWith(location.origin)) {
+		if (canGoBack()) {
 			e.preventDefault();
 			history.back();
 		}
@@ -30,6 +32,7 @@
 		color: var(--text-2);
 		text-decoration: none;
 		font-weight: 600;
+		min-height: 2.75rem;
 		padding: 0.35rem 0.6rem 0.35rem 0.35rem;
 		margin-left: -0.35rem;
 		border-radius: var(--r-md);

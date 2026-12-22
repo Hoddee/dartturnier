@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { store } from '$lib/data/store.svelte';
-	import { formatAverage, matchState, nameOf, roundLabel } from '$lib/logic/derive';
-	import { threeDartAverage } from '$lib/engine/match';
+	import { formatAverage } from '$lib/logic/derive';
+	import { fav } from '$lib/fav.svelte';
+	import MatchCard from '$lib/components/MatchCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
 
@@ -13,12 +14,19 @@
 	const standing = $derived(
 		store.view.standings.find((s) => s.group.id === group?.id)?.rows.find((r) => r.playerId === id)
 	);
-	const players = $derived(store.view.players);
 
 	const matches = $derived(
 		store.data.matches
 			.filter((m) => m.player_a === id || m.player_b === id)
 			.sort((a, b) => (a.stage === b.stage ? (a.queue_index ?? 0) - (b.queue_index ?? 0) : a.stage === 'group' ? -1 : 1))
+	);
+
+	const sections = $derived(
+		[
+			{ title: 'Läuft gerade', items: matches.filter((m) => m.status === 'live') },
+			{ title: 'Kommende Spiele', items: matches.filter((m) => m.status === 'scheduled') },
+			{ title: 'Ergebnisse', items: matches.filter((m) => m.status === 'finished').reverse() }
+		].filter((x) => x.items.length)
 	);
 
 	const stats = $derived(totals?.stats);
@@ -38,21 +46,20 @@
 	);
 </script>
 
-<BackLink fallback="/statistik" />
+<BackLink fallback="/spieler" />
 
 {#if !player}
-	<p class="muted">Spieler nicht gefunden. <a href="/statistik">Zur Spielerliste</a></p>
+	<p class="muted">Spieler nicht gefunden. <a href="/spieler">Zur Spielerliste</a></p>
 {:else}
 	<header class="head">
-		<Avatar playerId={id} size={7} ring />
+		<Avatar playerId={id} size={5} ring />
 		<div>
 		<h2>{player.name}</h2>
 		<p class="muted">
 			{[
 				group ? `Gruppe ${group.id}` : '',
 				standing ? `Platz ${standing.rank}` : '',
-				standing ? `${standing.points} Punkte` : '',
-				totals ? `${totals.matchesWon} von ${totals.matchesPlayed} Spielen gewonnen` : ''
+								totals ? `${totals.matchesWon} von ${totals.matchesPlayed} Spielen gewonnen` : ''
 			]
 				.filter(Boolean)
 				.join(' · ')}
@@ -60,6 +67,18 @@
 		</div>
 	</header>
 
+	<button class="btn pin" class:primary={fav.id !== id} aria-pressed={fav.id === id} onclick={() => fav.set(fav.id === id ? '' : id)}>
+		{fav.id === id ? 'Nicht mehr merken' : 'Als „Mein Spieler“ merken'}
+	</button>
+
+	{#each sections as sec (sec.title)}
+		<h3 class="mh">{sec.title}</h3>
+		<div class="cards">
+			{#each sec.items as m (m.id)}<MatchCard match={m} focus={id} showQueue />{/each}
+		</div>
+	{/each}
+
+	<h3 class="mh">Statistik</h3>
 	{#if tiles.length}
 		<div class="tiles">
 			{#each tiles as t (t.label)}
@@ -72,46 +91,6 @@
 	{:else}
 		<p class="muted">Noch keine geworfenen Darts.</p>
 	{/if}
-
-	<h3 class="mh">Spiele</h3>
-	<div class="scroll">
-		<table class="data">
-			<thead>
-				<tr>
-					<th>Runde</th>
-					<th>Gegner</th>
-					<th class="n">Ergebnis</th>
-					<th class="n">Ø</th>
-					<th class="n">Max</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each matches as m (m.id)}
-					{@const slot = m.player_a === id ? 0 : 1}
-					{@const opp = slot === 0 ? m.player_b : m.player_a}
-					{@const s = matchState(m, store.data.dartsByMatch[m.id])}
-					<tr>
-						<td>{roundLabel(m)}</td>
-						<td>
-							{#if opp}<a href="/spieler/{opp}">{nameOf(players, opp)}</a>{:else}<span class="muted">offen</span>{/if}
-						</td>
-						<td class="n">
-							{#if m.status === 'scheduled'}
-								<span class="muted">Scheibe {m.board ?? '–'}</span>
-							{:else}
-								<span class:win={m.winner_id === id} class:loss={m.winner_id && m.winner_id !== id}>
-									{slot === 0 ? m.legs_a : m.legs_b}:{slot === 0 ? m.legs_b : m.legs_a}
-								</span>
-								{#if m.status === 'live'}<span class="live-dot"></span>{/if}
-							{/if}
-						</td>
-						<td class="n">{s.stats[slot].dartsThrown ? formatAverage(threeDartAverage(s.stats[slot])) : '–'}</td>
-						<td class="n">{s.stats[slot].highestVisit || '–'}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
 {/if}
 
 <style>
@@ -123,7 +102,7 @@
 		margin-bottom: 1.25rem;
 	}
 	.head h2 {
-		font-size: 2rem;
+		font-size: 1.7rem;
 		margin-bottom: 0.15rem;
 	}
 	.head p {
@@ -131,7 +110,7 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
 		gap: 0.75rem;
 	}
 	.tile {
@@ -154,23 +133,15 @@
 		font-size: 0.85rem;
 	}
 	.mh {
-		margin-top: 2rem;
+		margin-top: 1.5rem;
 	}
-	.scroll {
-		overflow-x: auto;
-		background: var(--navy-850);
-		border: 1px solid var(--line);
-		border-radius: var(--r-lg);
-		padding: 0.5rem 1rem;
+	.pin {
+		width: 100%;
+		max-width: 20rem;
 	}
-	td a {
-		color: var(--text);
-	}
-	.win {
-		color: #6fe3a8;
-		font-weight: 700;
-	}
-	.loss {
-		color: #ff9aa0;
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 0.6rem;
 	}
 </style>

@@ -91,9 +91,6 @@ export interface TournamentSettingsRow {
 	slot_minutes: number;
 	/** Geplante Startzeiten der KO-Runden (HH:MM); R16a/R16b = erste/zweite Achtelfinal-Welle */
 	ko_times: Record<KoTimeKey, string>;
-	/** Durchsage der Turnierleitung (TV + Live-Seite), null = keine */
-	announcement?: string | null;
-	announcement_at?: string | null;
 }
 
 export type KoRoundKey = 'R16' | 'QF' | 'SF' | 'P3' | 'F';
@@ -107,16 +104,14 @@ export interface GroupOverrideRow {
 export const DEFAULT_SETTINGS: TournamentSettingsRow = {
 	id: 1,
 	name: 'Dart-Turnier',
-	points_per_win: 2,
+	points_per_win: 1,
 	tiebreakers: ['headToHead', 'legDiff', 'legsWon'],
 	group_legs_to_win: 3,
 	ko_legs_to_win: { R16: 3, QF: 4, SF: 5, P3: 5, F: 6 },
 	event_date: '2026-12-28',
 	start_time: '14:00',
 	slot_minutes: 20,
-	ko_times: { R16a: '18:30', R16b: '19:05', QF: '19:45', SF: '20:35', P3: '21:15', F: '22:00' },
-	announcement: null,
-	announcement_at: null
+	ko_times: { R16a: '18:30', R16b: '19:05', QF: '19:45', SF: '20:35', P3: '21:15', F: '22:00' }
 };
 
 /** Kompletter Datenstand, wie ihn alle Ansichten nutzen. */

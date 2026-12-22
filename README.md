@@ -4,9 +4,11 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 
 | Adresse | Für wen | Was |
 |---|---|---|
-| `/` | alle (öffentlich) | Live-Stände der 4 Scheiben, „Mein Spieler“ (wann und wo spielt/zählt er), nächste Spiele, letzte Ergebnisse, Siegertreppchen nach dem Finale |
-| `/tabellen`, `/ko`, `/spielplan`, `/statistik` | alle | Gruppentabellen, Turnierbaum, Spielplan je Scheibe, Bestwerte und Statistik aller Spieler |
-| `/spieler/…` | alle | Turnier-Statistik und Spiele eines Spielers |
+| `/` | alle (öffentlich) | Startmenü: Spielersuche, „Mein Spieler“, Kacheln zu allen Bereichen, laufende Spiele, Siegertreppchen nach dem Finale. Am Handy zusätzlich eine feste Leiste unten |
+| `/live` | alle | Die 4 Scheiben live, was danach kommt, letzte Ergebnisse |
+| `/spielplan`, `/tabellen`, `/ko`, `/statistik` | alle | Spielplan (Filter nach Status und Scheibe), Gruppen mit Tabelle und Spielen, KO-Runde (Handy: Runde für Runde, sonst Turnierbaum), Bestwerte |
+| `/spiel/…` | alle | Ein Spiel im Detail: Live-Stand, Verlauf jedes Legs, Vergleich beider Spieler. Jedes Spiel auf der Seite ist antippbar |
+| `/spieler`, `/spieler/…` | alle | Spielersuche; Profil mit kommenden Spielen, Ergebnissen und Statistik |
 | `/tv` | Fernseher | 4 Scheiben live (2 × 2), dazu im Wechsel: Live-Fokus (30 s), alle Gruppentabellen bzw. KO-Baum, nächste Spiele, Bestwerte. Ab dem Halbfinale größere Boards, beim Finale eine eigene Bühne, danach Siegerehrung mit Treppchen |
 | `/board` | Tablets | Scheibe einrichten, danach Eingabe unter `/board/1` bis `/board/4` |
 | `/admin` | Turnierleitung | Spieler, Gruppen, Spielplan, Spiele, Einstellungen |
@@ -16,9 +18,8 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 - **28.12., Beginn 14:00 Uhr**, Finale geplant um **22:00 Uhr** (Zeiten unter Admin → Einstellungen → Zeitplan).
 - Legs: Gruppenphase und Achtelfinale First to 3, Viertelfinale 4, Halbfinale 5, Spiel um Platz 3 5, Finale 6.
 - **Zähler:** In der Gruppe zählt immer ein Gruppenmitglied, das gerade nicht spielt (fair verteilt: zwei Spieler zweimal, zwei einmal, möglichst nie direkt vor dem eigenen Spiel). Achtelfinale: Spieler der zweiten Welle zählen die erste, die Verlierer der ersten Welle zählen die zweite. Ab dem Viertelfinale ist der Zähler offen und kann unter Admin → Spiele eingetragen werden. Der Zähler gibt die Darts am Tablet ein.
-- **Einblendungen:** 180er und High Finishes ab 100 erscheinen groß auf dem TV und als Hinweis auf der Live-Seite.
+- **Einblendungen:** Bei 180ern und High Finishes ab 100 fliegen die geworfenen Darts auf dem TV in ihre echten Felder, dann schlägt die Zahl ein. Auf der Live-Seite läuft das klein als Karte. Zum Ansehen `/tv?test=180` oder `/tv?test=finish` öffnen.
 - **Spielende:** Das Ergebnis bleibt auf TV und Live-Seite 20 Sekunden stehen; das Tablet springt nach 30 Sekunden automatisch zum nächsten Spiel.
-- **Durchsage:** Admin → Spiele → „Durchsage an TV & Live-Seite“ (z. B. „10 Minuten Pause“). Erscheint als goldene Leiste, bis sie entfernt wird.
 - **Bildschirm bleibt an:** Tablets und TV halten den Bildschirm wach (Wake Lock), solange die Seite offen ist.
 - **Spielerfotos:** Admin → Spieler, auf den Kreis neben dem Namen tippen. Bilder werden vor dem Hochladen auf 320 × 320 Pixel verkleinert (Supabase Storage, Bucket `player-photos`).
 
@@ -95,7 +96,7 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 ## Entwicklung
 
 ```bash
-npm test        # 82 Tests: Spielregeln, Checkouts, Tabellen, KO-Baum, komplettes Turnier, Datenbank-Funktionen
+npm test        # Tests: Spielregeln, Checkouts, Tabellen, KO-Baum, komplettes Turnier, Datenbank-Funktionen
 npm run check   # Typprüfung
 npm run build   # Produktions-Build
 ```
@@ -109,7 +110,8 @@ src/lib/logic/        Abgeleitete Daten (Stände, Tabellen, Bestwerte), Pläne f
 src/lib/data/         Supabase-Anbindung, Demo-Speicher, Live-Store
 src/lib/board/        iPad: Zahlenfeld, Anzeige, Sende-Warteschlange
 src/lib/admin/        Bereiche der Turnierleitung
-src/lib/components/   Logos, Live-Karte, Tabelle, Turnierbaum, Bestwerte
+src/lib/components/   Live-Karte, Spiel-Karte, Suche, Tabelle, Turnierbaum, Bestwerte, Einblendungen
+src/lib/fx/           Animation der Einblendungen: Dartscheibe, Partikel
 src/routes/           Seiten (öffentlich, /tv, /board, /admin)
 supabase/migrations/  Datenbank
 ```

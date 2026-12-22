@@ -71,12 +71,58 @@ export class SupabaseBackend implements Backend {
 		}
 	}
 
+	/** Darts beendeter Spiele ändern sich nicht mehr: einmal laden, danach wiederverwenden. */
+	private dartCache = new Map<string, { finishedAt: string; darts: DartRow[] }>();
+
+	private async fetchDarts(matchIds: string[]): Promise<DartRow[]> {
+		const out: DartRow[] = [];
+		for (let from = 0; ; from += PAGE) {
+			const rows = await check<DartRow[]>(
+				this.db
+					.from('darts')
+					.select('match_id,seq,segment,multiplier')
+					.in('match_id', matchIds)
+					.order('match_id')
+					.order('seq')
+					.range(from, from + PAGE - 1)
+			);
+			out.push(...rows);
+			if (rows.length < PAGE) return out;
+		}
+	}
+
+	/**
+	 * Lädt nur, was fehlt: laufende Spiele immer, beendete nur beim ersten Mal (oder wenn sie
+	 * seitdem zurückgesetzt/korrigiert wurden, dann ist finished_at ein anderes). So bleibt das
+	 * erneute Öffnen am Handy schnell und spart Datenvolumen. `matches` muss VOR den Darts geladen sein.
+	 */
+	private async loadDarts(matches: MatchRow[]): Promise<DartRow[]> {
+		const started = matches.filter((m) => m.status !== 'scheduled');
+		const isCached = (m: MatchRow) =>
+			m.status === 'finished' && !!m.finished_at && this.dartCache.get(m.id)?.finishedAt === m.finished_at;
+		const live = started.filter((m) => m.status === 'live').map((m) => m.id);
+		const missing = started.filter((m) => m.status === 'finished' && !isCached(m));
+		const chunks: string[][] = live.length ? [live] : [];
+		for (let i = 0; i < missing.length; i += 4) chunks.push(missing.slice(i, i + 4).map((m) => m.id));
+
+		const loaded = (await Promise.all(chunks.map((ids) => this.fetchDarts(ids)))).flat();
+		for (const m of missing) {
+			if (m.finished_at)
+				this.dartCache.set(m.id, { finishedAt: m.finished_at, darts: loaded.filter((d) => d.match_id === m.id) });
+		}
+		const fresh = new Set(missing.map((m) => m.id));
+		const cached = started.filter((m) => !fresh.has(m.id) && isCached(m)).flatMap((m) => this.dartCache.get(m.id)!.darts);
+		return [...loaded, ...cached];
+	}
+
 	async loadAll(): Promise<Snapshot> {
-		const [players, groupPlayers, matches, darts, settingsRows, overrides] = await Promise.all([
+		const [players, groupPlayers, { matches, darts }, settingsRows, overrides] = await Promise.all([
 			this.fetchAll<PlayerRow>('players', ['position']),
 			this.fetchAll<GroupPlayerRow>('group_players', ['group_id', 'seed']),
-			this.fetchAll<MatchRow>('matches', ['id']),
-			this.fetchAll<DartRow>('darts', ['match_id', 'seq']),
+			this.fetchAll<MatchRow>('matches', ['id']).then(async (matches) => ({
+				matches,
+				darts: await this.loadDarts(matches)
+			})),
 			this.fetchAll<TournamentSettingsRow>('tournament_settings', ['id']),
 			this.fetchAll<GroupOverrideRow>('group_overrides', ['group_id'])
 		]);

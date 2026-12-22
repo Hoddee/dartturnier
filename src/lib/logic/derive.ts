@@ -3,7 +3,7 @@
  * Statistiken, nächstes Match pro Scheibe, KO-Baum. Reine Funktionen, gut testbar.
  */
 import type { DartRow, GroupPlayerRow, MatchRow, PlayerRow, Snapshot, TournamentSettingsRow } from '../db-types';
-import { applyDart, createMatch, emptyStats, mergeStats, threeDartAverage } from '../engine/match';
+import { applyDartInPlace, createMatch, emptyStats, mergeStats, threeDartAverage } from '../engine/match';
 import type { Dart, MatchConfig, MatchState, PlayerStats } from '../engine/types';
 import { buildKnockout, KO_ROUND_LABELS, type KoMatchDef, type KoRound, type SlotSource } from '../tournament/knockout';
 import { computeStandings, isGroupComplete, qualificationBlocked } from '../tournament/standings';
@@ -24,11 +24,11 @@ export function toDart(d: Pick<DartRow, 'segment' | 'multiplier'>): Dart {
  * manuellen Korrektur der Turnierleitung) werden ignoriert, statt alles abstürzen zu lassen.
  */
 export function replaySafe(config: MatchConfig, darts: Dart[]): MatchState {
-	let state = createMatch(config);
+	const state = createMatch(config);
 	for (const d of darts) {
 		if (state.finished) break;
 		try {
-			state = applyDart(state, d);
+			applyDartInPlace(state, d);
 		} catch {
 			break;
 		}
@@ -261,6 +261,53 @@ export function formatAverage(n: number): string {
 	return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/** Name eines Spielers im Match oder, solange er nicht feststeht, der Platzhalter ("1. Gruppe A"). */
+export function slotName(
+	m: Pick<MatchRow, 'id' | 'player_a' | 'player_b'>,
+	slot: 0 | 1,
+	players: Record<string, PlayerRow>,
+	placeholders: Record<string, [string, string]>
+): string {
+	return nameOf(players, slot === 0 ? m.player_a : m.player_b, placeholders[m.id]?.[slot] ?? 'offen');
+}
+
+/** Wie viele Spiele auf derselben Scheibe noch vor diesem kommen (das laufende zählt mit). */
+export function matchesBefore(m: MatchRow, matches: MatchRow[]): number | null {
+	if (!m.board || m.status !== 'scheduled') return null;
+	const queue = queueForBoard(matches, m.board);
+	const i = queue.findIndex((x) => x.id === m.id);
+	return queue.slice(0, i).filter((x) => x.status !== 'finished').length;
+}
+
+export function beforeText(n: number | null): string {
+	if (n === null) return '';
+	return n === 0 ? 'als Nächstes dran' : n === 1 ? 'noch 1 Spiel davor' : `noch ${n} Spiele davor`;
+}
+
+/** Für die Spielersuche: Groß-/Kleinschreibung und Akzente egal, "Mueller" findet "Müller". */
+export function searchKey(s: string): string {
+	return s
+		.toLowerCase()
+		.replace(/ä/g, 'ae')
+		.replace(/ö/g, 'oe')
+		.replace(/ü/g, 'ue')
+		.replace(/ß/g, 'ss')
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '');
+}
+
+export function matchesSearch(name: string, query: string): boolean {
+	// "Krüger" wird als krüger, krueger und kruger gefunden
+	const plain = name.toLowerCase();
+	const key = searchKey(name);
+	const bare = plain.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	return query
+		.trim()
+		.toLowerCase()
+		.split(/\s+/)
+		.every((w) => plain.includes(w) || key.includes(searchKey(w)) || bare.includes(w));
+}
+
 /** Datenstand mit Darts gruppiert pro Match (so bleiben unveränderte Matches im Cache). */
 export interface Data extends Omit<Snapshot, 'darts'> {
 	dartsByMatch: Record<string, DartRow[]>;
@@ -279,7 +326,8 @@ export function deriveAll(s: Data) {
 	const totals = playerTotals(s.matches, dartsByMatch);
 	const overrides = Object.fromEntries(s.overrides.map((o) => [o.group_id, o.manual_order]));
 	const standings = computeAllStandings(groups, s.matches, s.settings, overrides, averagesOf(totals));
-	return { players, dartsByMatch, groups, totals, standings, leaders: leaderboards(totals) };
+	const placeholders = koPlaceholders(groups.map((g) => g.id));
+	return { players, dartsByMatch, groups, totals, standings, placeholders, leaders: leaderboards(totals) };
 }
 
 // ---------------------------------------------------------------------------

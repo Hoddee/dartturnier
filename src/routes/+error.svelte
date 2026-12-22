@@ -15,7 +15,7 @@
 		<p class="muted">{page.error?.message ?? 'Unbekannter Fehler'}</p>
 	{/if}
 	<div class="links">
-		<a class="btn primary" href="/">Zur Live-Seite</a>
+		<a class="btn primary" href="/">Zum Menü</a>
 		<a class="btn" href="/spielplan">Spielplan</a>
 	</div>
 </main>

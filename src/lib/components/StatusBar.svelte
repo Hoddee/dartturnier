@@ -1,8 +1,19 @@
 <script lang="ts">
 	import { store } from '$lib/data/store.svelte';
+
+	// Erst nach ein paar Sekunden melden: Beim Öffnen steht die Live-Verbindung noch nicht sofort
+	let offline = $state(false);
+	$effect(() => {
+		if (store.status !== 'ready' || store.connected) {
+			offline = false;
+			return;
+		}
+		const t = setTimeout(() => (offline = true), 5000);
+		return () => clearTimeout(t);
+	});
 </script>
 
-{#if store.demo || store.status === 'error' || (store.status === 'ready' && !store.connected)}
+{#if store.demo || store.status === 'error' || offline}
 <aside aria-label="Hinweise">
 {#if store.demo}
 	<div class="bar demo">
@@ -15,7 +26,7 @@
 		Turnierdaten konnten nicht geladen werden: {store.error}
 		<button class="btn small" onclick={() => store.reload()}>Erneut laden</button>
 	</div>
-{:else if store.status === 'ready' && !store.connected}
+{:else if offline}
 	<div class="bar warn" role="status">Verbindung unterbrochen, die Anzeige aktualisiert sich wieder, sobald das Netz zurück ist.</div>
 {/if}
 </aside>

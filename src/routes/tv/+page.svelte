@@ -9,7 +9,6 @@
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
 	import Ceremony from '$lib/components/Ceremony.svelte';
 	import UpNext from '$lib/components/UpNext.svelte';
-	import Announcement from '$lib/components/Announcement.svelte';
 	import { upcomingForBoard } from '$lib/logic/derive';
 	import { keepAwake } from '$lib/wakelock';
 	import { store } from '$lib/data/store.svelte';
@@ -198,7 +197,6 @@
 			{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
 		</div>
 	{/if}
-	<Announcement variant="tv" />
 </div>
 </main>
 

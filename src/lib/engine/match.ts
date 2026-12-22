@@ -84,10 +84,19 @@ function recordVisitStats(stats: PlayerStats, points: number, darts: number, bus
  * - Checkout beendet das Leg; Anwurf wechselt jedes Leg.
  */
 export function applyDart(state: MatchState, dart: Dart): MatchState {
-	if (state.finished) throw new Error('Das Match ist bereits beendet');
+	const s = structuredClone(state);
+	return applyDartInPlace(s, dart);
+}
+
+/**
+ * Wie applyDart, verändert aber den übergebenen Stand direkt. Nur für Stände, die sonst niemand
+ * hält (z. B. beim Nachspielen eines ganzen Matches): Das Kopieren pro Dart entfällt.
+ * Bei einem ungültigen Dart wird geworfen, bevor etwas verändert wurde.
+ */
+export function applyDartInPlace(s: MatchState, dart: Dart): MatchState {
+	if (s.finished) throw new Error('Das Match ist bereits beendet');
 	if (!isValidDart(dart)) throw new Error('Ungültiger Dart');
 
-	const s = structuredClone(state);
 	const p = s.currentPlayer;
 	const visitDarts = [...s.currentVisit, dart];
 	const visitStart = s.visitStartScore;
@@ -201,8 +210,8 @@ function endVisit(s: MatchState): MatchState {
  * Undo = letzten Dart aus der Liste entfernen und neu berechnen.
  */
 export function replay(config: MatchConfig, darts: Dart[]): MatchState {
-	let state = createMatch(config);
-	for (const d of darts) state = applyDart(state, d);
+	const state = createMatch(config);
+	for (const d of darts) applyDartInPlace(state, d);
 	return state;
 }
 
