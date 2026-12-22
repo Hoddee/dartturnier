@@ -2,28 +2,52 @@
 	import { store } from '$lib/data/store.svelte';
 	import { ui } from './ui.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { shrinkPhoto } from './photo';
+	import PhotoEditor, { type PhotoJob } from './PhotoEditor.svelte';
+	import { guessPlayer, imageFiles } from './photo';
 
-	async function uploadPhoto(id: string, name: string, e: Event) {
-		const input = e.target as HTMLInputElement;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file) return;
-		await ui.run(async () => {
-			const blob = await shrinkPhoto(file);
-			await store.backend.setPlayerPhoto(id, blob);
-		}, `Foto für ${name} gespeichert`);
-	}
+	const players = $derived(store.data.players);
 
-	function removePhoto(id: string, name: string) {
-		if (!confirm(`Foto von ${name} entfernen?`)) return;
-		void ui.run(() => store.backend.setPlayerPhoto(id, null), 'Foto entfernt');
+	// ---- Fotos: antippen, hineinziehen, einfügen; danach immer im Editor ausrichten ----
+	let jobs = $state.raw<PhotoJob[] | null>(null);
+	let picker: HTMLInputElement;
+	let target: string | null = null;
+	let over = $state<string | null>(null);
+
+	function pick(id: string | null) {
+		target = id;
+		picker.multiple = id === null;
+		picker.click();
 	}
+	function edit(files: FileList | null | undefined, id: string | null): boolean {
+		const list = imageFiles(files);
+		if (!list.length) return false;
+		jobs = id ? [{ playerId: id, file: list[0] }] : list.map((file) => ({ playerId: guessPlayer(file.name, players), file }));
+		return true;
+	}
+	function openPhoto(p: { id: string; photo_url: string | null }) {
+		if (p.photo_url) jobs = [{ playerId: p.id, file: null }];
+		else pick(p.id);
+	}
+	function drop(e: DragEvent, id: string | null) {
+		e.preventDefault();
+		e.stopPropagation();
+		over = null;
+		if (!edit(e.dataTransfer?.files, id)) ui.notify('Bitte eine Bilddatei hineinziehen', 'error');
+	}
+	function drag(e: DragEvent, id: string) {
+		if (!e.dataTransfer?.types.includes('Files')) return;
+		e.preventDefault();
+		e.stopPropagation();
+		over = id;
+	}
+	function paste(e: ClipboardEvent) {
+		if (!jobs && players.length && edit(e.clipboardData?.files, null)) e.preventDefault();
+	}
+	const withPhoto = $derived(players.filter((p) => p.photo_url).length);
 
 	const TARGET = 32;
 	let input = $state('');
 
-	const players = $derived(store.data.players);
 	const planned = $derived(new Set(store.data.matches.flatMap((m) => [m.player_a, m.player_b])));
 	const newNames = $derived(
 		input
@@ -94,7 +118,15 @@
 	</div>
 </section>
 
-<section class="panel">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section
+	class="panel"
+	class:over={over === 'all'}
+	aria-label="Angemeldete Spieler"
+	ondragover={(e) => drag(e, 'all')}
+	ondragleave={() => (over = null)}
+	ondrop={(e) => drop(e, null)}
+>
 	<div class="head">
 		<h2>Angemeldet</h2>
 		<span class="count num" class:full={players.length === TARGET}>{players.length} / {TARGET}</span>
@@ -104,16 +136,27 @@
 	{:else}
 		<p class="muted hint">
 			Namen kannst du jederzeit ändern, auch wenn Gruppen und Spielplan schon stehen: einfach reinklicken, tippen, Enter oder
-			„Speichern“. Foto antippen, um ein Bild zu wählen.
+			„Speichern“.
 		</p>
+		<div class="photos">
+			<button class="btn small" onclick={() => pick(null)} disabled={ui.busy}>Mehrere Fotos hinzufügen</button>
+			<span class="muted hint">
+				{withPhoto} von {players.length} mit Foto. Kreis antippen, um ein Foto zu wählen oder neu auszurichten. Am Computer
+				kannst du Bilder auch hineinziehen oder einfügen. Heißt die Datei wie der Spieler, wird sie gleich zugeordnet.
+			</span>
+		</div>
 		<ol class="list">
 			{#each players as p (p.id)}
-				<li>
-					<label class="photo" title="Foto wählen">
-						<Avatar playerId={p.id} size={3.2} />
-						<input type="file" accept="image/*" class="sr-only" onchange={(e) => uploadPhoto(p.id, p.name, e)} disabled={ui.busy} />
-						<span class="sr-only">Foto für {p.name} wählen</span>
-					</label>
+				<li class:over={over === p.id} ondragover={(e) => drag(e, p.id)} ondrop={(e) => drop(e, p.id)}>
+					<button
+						class="photo"
+						onclick={() => openPhoto(p)}
+						disabled={ui.busy}
+						aria-label={p.photo_url ? `Foto von ${p.name} ausrichten` : `Foto für ${p.name} wählen`}
+					>
+						<Avatar playerId={p.id} size={3.6} />
+						<span class="badge" aria-hidden="true">{p.photo_url ? '✎' : '+'}</span>
+					</button>
 					<div class="fields">
 						<div class="namerow">
 							<input
@@ -136,9 +179,6 @@
 						</div>
 						{#if clash(p.id)}<p class="warn small">Diesen Namen gibt es schon.</p>{/if}
 						<div class="row-actions">
-							{#if p.photo_url}
-								<button class="btn small" onclick={() => removePhoto(p.id, p.name)} disabled={ui.busy}>Foto entfernen</button>
-							{/if}
 							<button
 								class="btn small danger"
 								onclick={() => remove(p.id, p.name)}
@@ -152,6 +192,19 @@
 		</ol>
 	{/if}
 </section>
+
+<svelte:window onpaste={paste} />
+<input
+	bind:this={picker}
+	type="file"
+	accept="image/*"
+	hidden
+	onchange={(e) => {
+		edit(e.currentTarget.files, target);
+		e.currentTarget.value = '';
+	}}
+/>
+{#if jobs}<PhotoEditor {jobs} onclose={() => (jobs = null)} />{/if}
 
 <style>
 	.namerow {
@@ -210,12 +263,47 @@
 		border-radius: var(--r-md);
 		background: var(--navy-900);
 	}
+	.over {
+		outline: 3px solid var(--blue);
+		outline-offset: -3px;
+	}
+	.photos {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.6rem 1rem;
+		margin-bottom: 1rem;
+	}
+	.photos .hint {
+		flex: 1 1 18rem;
+	}
 	.photo {
+		position: relative;
+		display: block;
+		flex: none;
 		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
 		cursor: pointer;
 		border-radius: 50%;
 	}
-	.photo:focus-within {
+	.badge {
+		position: absolute;
+		right: -0.2rem;
+		bottom: -0.1rem;
+		display: grid;
+		place-items: center;
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: 50%;
+		background: #fff;
+		color: var(--navy-900);
+		font-size: 0.95rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+	.photo:focus-visible {
 		outline: 3px solid var(--blue);
 		outline-offset: 2px;
 	}

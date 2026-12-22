@@ -22,7 +22,7 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 - **Einblendungen:** Bei 180ern und High Finishes ab 100 fliegen die geworfenen Darts auf dem TV in ihre echten Felder, dann schlägt die Zahl ein. Auf der Live-Seite läuft das klein als Karte. Zum Ansehen `/tv?test=180` oder `/tv?test=finish` öffnen.
 - **Spielende:** Das Ergebnis bleibt auf TV und Live-Seite 20 Sekunden stehen; das Tablet springt nach 30 Sekunden automatisch zum nächsten Spiel.
 - **Bildschirm bleibt an:** Tablets und TV halten den Bildschirm wach (Wake Lock), solange die Seite offen ist.
-- **Spielerfotos:** Admin → Spieler, auf den Kreis neben dem Namen tippen. Bilder werden vor dem Hochladen auf 320 × 320 Pixel verkleinert (Supabase Storage, Bucket `player-photos`).
+- **Spielerfotos:** Admin → Spieler, auf den Kreis neben dem Namen tippen, dann verschieben, zoomen und drehen. Am Computer auch per Drag & Drop oder Einfügen; bei „Mehrere Fotos hinzufügen“ wird der Spieler am Dateinamen erkannt. Gespeichert werden 400 × 400 Pixel (Supabase Storage, Bucket `player-photos`).
 
 ## 1. Supabase einrichten
 
