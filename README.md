@@ -62,7 +62,7 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 2. **Spieler:** 32 Namen einfügen, ein Name pro Zeile. Doppelte Namen werden angezeigt.
 3. **Gruppen:** Spieler per Drag & Drop in die Gruppen ziehen (oder antippen und Gruppe antippen), „Rest zufällig auslosen“ füllt freie Plätze. In eine volle Gruppe auf einen Spieler ziehen = tauschen. Namen lassen sich unter „Spieler“ jederzeit ändern.
 4. **Spielplan:** „Spielplan erstellen“ legt die 48 Gruppenspiele (12 pro Scheibe) und den KO-Baum an. Gruppen A+E spielen auf Scheibe 1, B+F auf 2, C+G auf 3, D+H auf 4. Kein Spieler hat zwei Spiele direkt hintereinander.
-5. **Einstellungen:** Legs pro Runde (Gruppe: First to 3; KO-Runde aktuell 4/4/5/6), Reihenfolge der Tiebreaker, Turniername. Hier änderst du auch die **Board-PIN** (aktuell 1947).
+5. **Einstellungen:** Legs pro Runde (First to: Gruppe 3, Achtelfinale 3, Viertelfinale 4, Halbfinale 5, Spiel um Platz 3: 5, Finale 6), Reihenfolge der Tiebreaker, Turniername. Hier änderst du auch die **Board-PIN** (aktuell 1947).
 6. **Tablets:** auf jedem Tablet `/board` öffnen, Scheibe wählen, PIN eingeben. iPad: Safari „Teilen → Zum Home-Bildschirm“, dann **Geführter Zugriff** (Einstellungen → Bedienungshilfen). Android: Chrome „Zum Startbildschirm hinzufügen“, dann **App anheften** (Einstellungen → Sicherheit).
 7. **Fernseher:** `/tv` im Browser öffnen, „Vollbild“ drücken.
 8. **Probelauf:** ein, zwei Spiele mit echten Tablets durchspielen und danach unter Admin → Spiele wieder zurücksetzen.
@@ -89,7 +89,7 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 - 501, Double Out (Double 1-20 oder Bullseye). Bust bei Überwerfen, Rest 1 oder Rest 0 ohne Double: Rest springt zurück, der Gegner ist dran.
 - Average = Punkte pro Dart × 3, eine Bust-Aufnahme zählt als 3 Darts mit 0 Punkten. Die laufende Aufnahme fließt erst nach ihrem Ende ein.
 - Anwurf wechselt jedes Leg.
-- 2 Punkte pro Sieg. Die ersten zwei jeder Gruppe kommen weiter.
+- 1 Punkt pro Sieg (einstellbar unter Admin → Einstellungen; auf die Platzierung hat der Wert keinen Einfluss). Die ersten zwei jeder Gruppe kommen weiter.
 - Achtelfinale A1–B2, C1–D2, E1–F2, G1–H2 oben, B1–A2, D1–C2, F1–E2, H1–G2 unten: Spieler aus derselben Gruppe treffen frühestens im Finale wieder aufeinander.
 
 ## Entwicklung
@@ -100,7 +100,7 @@ npm run check   # Typprüfung
 npm run build   # Produktions-Build
 ```
 
-Die Datenbank-Tests führen beide Migrationen in einem echten Postgres (PGlite) aus und prüfen Absicherung und Ablauf der Funktionen.
+Die Datenbank-Tests führen die Migrationen in einem echten Postgres (PGlite) aus und prüfen Absicherung und Ablauf der Funktionen.
 
 ```
 src/lib/engine/       Spielregeln: Dart, Bust, Legs, Statistik, Checkout-Vorschläge
