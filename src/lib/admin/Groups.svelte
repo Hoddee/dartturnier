@@ -262,7 +262,7 @@
 	}
 
 	/**
-	 * Ansicht für den Livestream: alles auf einem Bildschirm, unten rechts bleibt die Ecke für die Kamera frei.
+	 * Ansicht für den Livestream: alles auf einem Bildschirm, rechts bleibt eine Spalte für QR-Code und Kamera frei.
 	 * Die Grundschriftgröße richtet sich dabei nach dem Fenster (Klasse am <html>).
 	 */
 	let stream = $state(false);
@@ -353,7 +353,7 @@
 			<span class="badge">{pool.length}</span>
 		</header>
 		{#if pool.length}
-			<div class="pool-list" style="--rows:{Math.max(11, Math.ceil(pool.length / 3))}">
+			<div class="pool-list" style="--rows:{Math.max(7, Math.ceil(pool.length / 5))}">
 				{#each pool as pid (pid)}
 					<div class="cell" animate:flip={flipOpts} in:scale={{ start: 0.85, duration: 180 }}>
 						{@render chip(pid, POOL)}
@@ -688,7 +688,7 @@
 		cursor: grabbing;
 	}
 
-	/* ---------- Stream-Ansicht: links die Gruppen, rechts die Spieler, unten rechts die Kamera ---------- */
+	/* ---------- Stream-Ansicht: alles links, die rechte Spalte (36 %) bleibt frei für QR-Code und Kamera ---------- */
 	:global(html.stream) {
 		font-size: min(0.84vw, 1.58vh);
 		overflow: hidden;
@@ -698,34 +698,30 @@
 		inset: 0;
 		z-index: 50;
 		display: grid;
-		grid-template-columns: minmax(0, 63fr) minmax(0, 37fr);
-		grid-template-rows: auto minmax(0, 1fr) 37vh;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto minmax(0, 1fr);
 		gap: 0.8rem;
-		padding: 0.8rem 0.8rem 0.8rem;
+		padding: 0.8rem 36.8vw 0.8rem 0.8rem;
 		background: var(--navy-900);
 		font-size: 1rem;
 	}
 	.stream .head {
-		grid-area: 1 / 2;
-		grid-template-columns: auto 1fr;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.6rem 1rem;
+		gap: 0.5rem 1.2rem;
 		margin: 0;
-		padding: 0.8rem 1rem;
+		padding: 0.6rem 1rem;
 	}
 	.stream .head h2 {
 		margin: 0;
 		font-size: 1.6rem;
 	}
-	.stream .status {
-		justify-content: flex-end;
-	}
 	.stream .count strong {
 		font-size: 1.5rem;
 	}
-	.stream .row,
-	.stream .warn {
-		grid-column: 1 / -1;
+	.stream .row {
+		margin-left: auto;
 	}
 	.stream .row .btn {
 		font-size: 0.95rem;
@@ -745,17 +741,22 @@
 		flex-direction: column;
 		min-height: 0;
 	}
-	.stream .pool {
-		grid-area: 2 / 2;
+	.stream .pool:has(.pool-list) {
+		height: 31vh;
+	}
+	.stream .pool:not(:has(.pool-list)) header {
+		margin: 0;
+	}
+	.stream .pool .empty {
+		display: none;
 	}
 	.stream .pool-list {
 		flex: 1;
 		min-height: 0;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 		grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
 	}
 	.stream .groups {
-		grid-area: 1 / 1 / -1 / 1;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		grid-template-rows: repeat(2, minmax(0, 1fr));
 	}
@@ -792,6 +793,10 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
+	}
+	.stream .pool .name {
+		font-size: 0.95rem;
+		line-height: 1.05;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ghost {
