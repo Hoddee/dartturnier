@@ -57,6 +57,14 @@
 	box-sizing: border-box;
 }
 
+/* Keine sichtbaren Scrollleisten, gescrollt wird trotzdem ganz normal */
+* {
+	scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+	display: none;
+}
+
 html {
 	-webkit-text-size-adjust: 100%;
 }
