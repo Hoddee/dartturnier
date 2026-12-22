@@ -66,6 +66,11 @@
 		if (sync?.state.finished && match && sync.matchId === match.id && !heldId) heldId = match.id;
 	});
 
+	// Sieg zurückgenommen und gespeichert: Spiel läuft wieder normal
+	$effect(() => {
+		if (heldId && match?.id === heldId && match.status === 'live' && sync && !sync.state.finished && !sync.pending.length) heldId = null;
+	});
+
 	const names = $derived<[string, string]>([nameOf(players, match?.player_a), nameOf(players, match?.player_b)]);
 
 	let busy = $state(false);
@@ -153,8 +158,9 @@
 	}
 
 	function onUndo() {
+		// Das Spiel bleibt festgehalten, bis der Server das Rückgängig bestätigt hat (siehe unten).
+		// Sonst spränge das Tablet zum nächsten Spiel und ungesendete Eingaben gingen verloren.
 		sync?.undo();
-		if (heldId && sync && !sync.state.finished) heldId = null;
 	}
 
 	function next() {
