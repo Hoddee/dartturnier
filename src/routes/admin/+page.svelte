@@ -79,6 +79,7 @@
 		<a class="btn small ghost" href="/">Live-Seite</a>
 		<a class="btn small ghost hide-sm" href="/tv" target="_blank" rel="noopener">TV-Ansicht</a>
 		{#if session}
+			<a class="btn small ghost" href="/druck">Drucken</a>
 			<span class="who muted hide-sm">{session.email}</span>
 			<button class="btn small" onclick={() => store.backend.signOut()}>Abmelden</button>
 		{/if}
