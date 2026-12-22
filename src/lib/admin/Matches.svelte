@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { store } from '$lib/data/store.svelte';
-	import { boardDelay, formatTime, matchState, nameOf, plannedStart, roundLabel } from '$lib/logic/derive';
-	import { BOARD_COUNT } from '$lib/logic/plans';
+	import { boardDelay, formatTime, matchState, nameOf, plannedStart, roundLabel, startedFollowUp } from '$lib/logic/derive';
+	import { BOARD_COUNT, r16Assignments } from '$lib/logic/plans';
 	import type { MatchRow } from '$lib/db-types';
 	import { ui } from './ui.svelte';
 
@@ -66,7 +66,36 @@
 		void ui.run(() => store.backend.updateMatch(m.id, { board: v || null }), `${m.id} auf Scheibe ${v}`);
 	}
 
+	/** Darf sich der Ausgang dieses Spiels noch ändern? Fragt bei Gruppenspielen nach, wenn die KO-Runde schon läuft. */
+	function mayChange(m: MatchRow): boolean {
+		const next = startedFollowUp(m, store.data.matches);
+		if (next) {
+			ui.notify(`${roundLabel(next)} hat schon begonnen. Bitte zuerst dieses Spiel zurücksetzen.`, 'error');
+			return false;
+		}
+		const groupIds = store.view.groups.find((g) => g.id === m.group_id)?.playerIds ?? [];
+		const koRunning = store.data.matches.some(
+			(x) => x.round === 'R16' && x.status !== 'scheduled' && [x.player_a, x.player_b].some((p) => p && groupIds.includes(p))
+		);
+		return (
+			!koRunning ||
+			confirm(`Aus Gruppe ${m.group_id} läuft schon ein Achtelfinale. Ändern sich dadurch die Aufsteiger, passt der KO-Baum nicht mehr. Trotzdem ändern?`)
+		);
+	}
+
+	/** Nach einer Korrektur in der Gruppe: Stehen im Achtelfinale jetzt die falschen Spieler? */
+	function checkQualified(m: MatchRow) {
+		if (m.stage !== 'group') return;
+		const ko = store.data.matches.filter((x) => x.stage === 'ko');
+		const wrong = r16Assignments(store.view.groups.map((g) => g.id), store.view.standings, ko).some((a) => {
+			const row = ko.find((x) => x.id === a.matchId);
+			return (a.player_a && row?.player_a) || (a.player_b && row?.player_b);
+		});
+		if (wrong) ui.notify('Die Aufsteiger haben sich geändert. Bitte unter „Spielplan“ das Achtelfinale neu eintragen.', 'error');
+	}
+
 	function reset(m: MatchRow) {
+		if (!mayChange(m)) return;
 		if (!confirm(`Spiel ${nameOf(names, m.player_a)} – ${nameOf(names, m.player_b)} komplett zurücksetzen? Alle Darts werden gelöscht.`))
 			return;
 		void ui.run(() => store.backend.resetMatch(m.id), 'Spiel zurückgesetzt');
@@ -80,22 +109,27 @@
 
 	async function saveResult(m: MatchRow) {
 		const max = m.legs_to_win;
-		if (legsA === legsB || Math.max(legsA, legsB) !== max || Math.min(legsA, legsB) < 0) {
+		const whole = Number.isInteger(legsA) && Number.isInteger(legsB); // leeres Feld = null, Kommazahlen
+		if (!whole || legsA === legsB || Math.max(legsA, legsB) !== max || Math.min(legsA, legsB) < 0) {
 			ui.notify(`Ungültiges Ergebnis: Der Sieger braucht genau ${max} Legs.`, 'error');
 			return;
 		}
+		const winner = legsA > legsB ? m.player_a : m.player_b;
+		if (winner !== m.winner_id && !mayChange(m)) return;
 		const ok = await ui.run(
 			() =>
 				store.backend.updateMatch(m.id, {
 					legs_a: legsA,
 					legs_b: legsB,
 					status: 'finished',
-					winner_id: legsA > legsB ? m.player_a : m.player_b,
+					winner_id: winner,
 					finished_at: new Date().toISOString()
 				}),
 			'Ergebnis eingetragen'
 		);
-		if (ok) editing = null;
+		if (!ok) return;
+		editing = null;
+		checkQualified(m);
 	}
 </script>
 

@@ -88,6 +88,22 @@ export class BoardSync {
 		this.confirmed = (store.data.dartsByMatch[this.matchId] ?? []).map(toDart);
 	}
 
+	/** Anderer Stand auf dem Server als hier (z. B. zweites Tablet an derselben Scheibe)? */
+	outdated = $derived.by(() => {
+		if (this.pending.length || this.sending) return false;
+		const server = store.data.dartsByMatch[this.matchId] ?? [];
+		return (
+			server.length !== this.confirmed.length ||
+			server.some((d, i) => d.segment !== this.confirmed[i].segment || d.multiplier !== this.confirmed[i].multiplier)
+		);
+	});
+
+	/** Stand frisch laden und übernehmen, falls er dann immer noch abweicht. */
+	async catchUp() {
+		await store.reload();
+		if (!this.disposed && !store.error && this.outdated) this.resync();
+	}
+
 	dispose() {
 		this.disposed = true;
 		if (this.retryTimer) clearTimeout(this.retryTimer);

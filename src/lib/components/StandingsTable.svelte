@@ -104,6 +104,7 @@
 	.pl a {
 		display: inline-block;
 		padding: 0.3rem 0;
+		overflow-wrap: anywhere;
 		color: var(--text);
 		text-decoration: none;
 	}

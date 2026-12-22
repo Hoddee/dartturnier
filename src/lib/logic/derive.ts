@@ -222,6 +222,15 @@ export function currentMatchForBoard(matches: MatchRow[], board: number): MatchR
 	);
 }
 
+/**
+ * KO: Folgespiel (oder Spiel um Platz 3), das schon begonnen hat. Dann darf sich der Sieger
+ * dieses Spiels nicht mehr ändern, sonst passt der Baum nicht mehr zu den gespielten Spielen.
+ */
+export function startedFollowUp(m: MatchRow, matches: MatchRow[]): MatchRow | null {
+	const next = [m.next_match_id, m.loser_next_match_id];
+	return matches.find((x) => next.includes(x.id) && x.status !== 'scheduled') ?? null;
+}
+
 /** Die nächsten offenen Matches nach dem aktuellen (für "Als Nächstes"). */
 export function upcomingForBoard(matches: MatchRow[], board: number, limit = 3): MatchRow[] {
 	const current = currentMatchForBoard(matches, board);

@@ -69,7 +69,23 @@
 		tiebreakers = tiebreakers.includes(key) ? tiebreakers.filter((k) => k !== key) : [...tiebreakers, key];
 	}
 
+	/** Zahlenfelder prüfen: leer, Kommazahlen, 0 oder negative Werte würden Spiele unspielbar machen. */
+	function invalidField(): string | null {
+		const bad = (v: number, min: number, max: number) => !Number.isInteger(v) || v < min || v > max;
+		if (bad(groupLegs, 1, 11)) return 'Legs in der Gruppe: bitte 1 bis 11';
+		for (const r of ROUNDS) if (bad(koLegs[r], 1, 15)) return `Legs ${KO_ROUND_LABELS[r]}: bitte 1 bis 15`;
+		if (bad(pointsPerWin, 1, 3)) return 'Punkte pro Sieg: bitte 1 bis 3';
+		if (bad(slotMinutes, 5, 60)) return 'Minuten pro Spiel: bitte 5 bis 60';
+		if (!eventDate || !startTime || Object.values(koTimes).some((t) => !t)) return 'Bitte Datum und alle Uhrzeiten ausfüllen';
+		return null;
+	}
+
 	async function save() {
+		const problem = invalidField();
+		if (problem) {
+			ui.notify(problem, 'error');
+			return;
+		}
 		await ui.run(async () => {
 			await store.backend.updateSettings({
 				name: name.trim() || 'Dart-Turnier',

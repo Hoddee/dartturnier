@@ -11,7 +11,8 @@
 	import { clearBoardKey, loadBoardKey } from '$lib/board/config';
 	import { BackendError } from '$lib/data/backend';
 	import { store } from '$lib/data/store.svelte';
-	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, upcomingForBoard } from '$lib/logic/derive';
+	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, startedFollowUp, upcomingForBoard } from '$lib/logic/derive';
+	import { BOARD_COUNT } from '$lib/logic/plans';
 	import type { Dart } from '$lib/engine/types';
 	import { keepAwake } from '$lib/wakelock';
 
@@ -20,7 +21,7 @@
 
 	onMount(() => {
 		key = loadBoardKey();
-		if (!key) void goto('/board');
+		if (!key || !(Number.isInteger(board) && board >= 1 && board <= BOARD_COUNT)) void goto('/board');
 		// Bildschirm wach halten
 		return keepAwake();
 	});
@@ -66,6 +67,14 @@
 		if (sync?.state.finished && match && sync.matchId === match.id && !heldId) heldId = match.id;
 	});
 
+	// Zweites Tablet an derselben Scheibe: Eingaben von dort übernehmen
+	const outdated = $derived(sync?.outdated ?? false);
+	$effect(() => {
+		if (!outdated) return;
+		const t = setInterval(() => void sync?.catchUp(), 1200);
+		return () => clearInterval(t);
+	});
+
 	// Sieg zurückgenommen und gespeichert: Spiel läuft wieder normal
 	$effect(() => {
 		if (heldId && match?.id === heldId && match.status === 'live' && sync && !sync.state.finished && !sync.pending.length) heldId = null;
@@ -77,6 +86,7 @@
 	let actionError = $state<string | null>(null);
 
 	async function act(fn: () => Promise<unknown>) {
+		if (busy) return; // Dauertippen: verspätete ältere Antworten würden den neuen Stand überschreiben
 		busy = true;
 		actionError = null;
 		try {
@@ -157,7 +167,11 @@
 		}
 	}
 
+	/** Folgespiel im KO-Baum läuft schon: Sieger steht fest. */
+	const locked = $derived(match?.status === 'finished' ? startedFollowUp(match, store.data.matches) : null);
+
 	function onUndo() {
+		if (locked) return;
 		// Das Spiel bleibt festgehalten, bis der Server das Rückgängig bestätigt hat (siehe unten).
 		// Sonst spränge das Tablet zum nächsten Spiel und ungesendete Eingaben gingen verloren.
 		sync?.undo();
@@ -339,7 +353,7 @@
 						<h1>{names[winnerSlot]} gewinnt</h1>
 						<p class="result num">{sync.state.legsWon[0]} : {sync.state.legsWon[1]}</p>
 						<div class="actions">
-							<button class="btn" onclick={onUndo}>Letzten Dart rückgängig</button>
+							<button class="btn" onclick={onUndo} disabled={!!locked}>Letzten Dart rückgängig</button>
 							<button class="btn primary" onclick={next} disabled={pendingCount > 0}>
 								{pendingCount > 0 ? 'Wird gespeichert …' : `Weiter zum nächsten Spiel (${countdown})`}
 							</button>

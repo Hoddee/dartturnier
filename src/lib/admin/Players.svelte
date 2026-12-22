@@ -46,6 +46,7 @@
 	const withPhoto = $derived(players.filter((p) => p.photo_url).length);
 
 	const TARGET = 32;
+	const MAX_NAME = 40;
 	let input = $state('');
 
 	const planned = $derived(new Set(store.data.matches.flatMap((m) => [m.player_a, m.player_b])));
@@ -59,6 +60,8 @@
 		const all = [...players.map((p) => p.name.toLowerCase()), ...newNames.map((n) => n.toLowerCase())];
 		return [...new Set(all.filter((n, i) => all.indexOf(n) !== i))];
 	});
+
+	const tooLong = $derived(newNames.filter((n) => n.length > MAX_NAME));
 
 	async function add() {
 		const ok = await ui.run(() => store.backend.addPlayers(newNames), `${newNames.length} Spieler hinzugefügt`);
@@ -108,8 +111,11 @@
 	{#if duplicates.length}
 		<p class="warn">Doppelte Namen: {duplicates.join(', ')}. Bitte unterscheidbar machen (z. B. mit Nachnamen).</p>
 	{/if}
+	{#if tooLong.length}
+		<p class="warn">Zu lang (höchstens {MAX_NAME} Zeichen): {tooLong.map((n) => `${n.slice(0, 20)}…`).join(', ')}</p>
+	{/if}
 	<div class="row">
-		<button class="btn primary" onclick={add} disabled={ui.busy || newNames.length === 0}>
+		<button class="btn primary" onclick={add} disabled={ui.busy || newNames.length === 0 || tooLong.length > 0}>
 			{newNames.length ? `${newNames.length} Spieler hinzufügen` : 'Spieler hinzufügen'}
 		</button>
 		{#if store.demo && players.length === 0}
@@ -162,6 +168,7 @@
 							<input
 								type="text"
 								class="name-input"
+								maxlength={MAX_NAME}
 								class:changed={dirty(p.id, p.name)}
 								value={edits[p.id] ?? p.name}
 								aria-label="Name von {p.name}"
