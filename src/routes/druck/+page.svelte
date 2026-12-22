@@ -107,7 +107,6 @@
 	<button class="btn primary go" onclick={() => window.print()} disabled={!pages || store.status !== 'ready'}>
 		{pages} {pages === 1 ? 'Seite' : 'Seiten'} drucken
 	</button>
-	<p class="muted">A4, Hochformat, Skalierung 100 %. Im Druckfenster kannst du statt eines Druckers auch „Als PDF sichern“ wählen.</p>
 </div>
 
 <div class="preview" bind:clientWidth={width}>
@@ -138,7 +137,6 @@
 								{/each}
 							</tbody>
 						</table>
-						<p class="foot">Gewonnene Legs in die Kästchen eintragen, Sieger einkreisen.</p>
 					</section>
 				{/each}
 			{/if}
@@ -169,7 +167,7 @@
 							</table>
 						{/each}
 					</div>
-					<p class="foot">Bei gleich vielen Siegen zählt die Reihenfolge aus den Einstellungen: {s.tiebreakers.map((t) => ({ headToHead: 'direkter Vergleich', legDiff: 'Leg-Differenz', legsWon: 'gewonnene Legs', average: 'Average' })[t] ?? t).join(', ')}.</p>
+					<p class="foot">Bei Gleichstand: {s.tiebreakers.map((t) => ({ headToHead: 'direkter Vergleich', legDiff: 'Leg-Differenz', legsWon: 'gewonnene Legs', average: 'Average' })[t] ?? t).join(', ')}</p>
 				</section>
 			{/if}
 
@@ -190,7 +188,7 @@
 					<p class="when">{[date, s.start_time ? `ab ${s.start_time} Uhr` : ''].filter(Boolean).join(', ')}</p>
 					{@render code()}
 					<p class="big">Live mitverfolgen</p>
-					<p>Handykamera auf den Code halten. Spielstände, Spielplan, Tabellen und KO-Runde, ganz ohne App.</p>
+					<p>Einfach mit der Handykamera scannen</p>
 					<p class="url">{shortUrl}</p>
 				</section>
 			{/if}

@@ -106,10 +106,9 @@
 
 <section class="panel">
 	<h2>Spieler eintragen</h2>
-	<p class="muted">Ein Name pro Zeile.</p>
 	<textarea rows="8" bind:value={input} placeholder={'Anna Weber\nBen Krüger\n…'}></textarea>
 	{#if duplicates.length}
-		<p class="warn">Doppelte Namen: {duplicates.join(', ')}. Bitte unterscheidbar machen (z. B. mit Nachnamen).</p>
+		<p class="warn">Doppelte Namen: {duplicates.join(', ')}.</p>
 	{/if}
 	{#if tooLong.length}
 		<p class="warn">Zu lang (höchstens {MAX_NAME} Zeichen): {tooLong.map((n) => `${n.slice(0, 20)}…`).join(', ')}</p>
@@ -140,16 +139,9 @@
 	{#if players.length === 0}
 		<p class="muted">Noch keine Spieler eingetragen.</p>
 	{:else}
-		<p class="muted hint">
-			Namen kannst du jederzeit ändern, auch wenn Gruppen und Spielplan schon stehen: einfach reinklicken, tippen, Enter oder
-			„Speichern“.
-		</p>
 		<div class="photos">
 			<button class="btn small" onclick={() => pick(null)} disabled={ui.busy}>Mehrere Fotos hinzufügen</button>
-			<span class="muted hint">
-				{withPhoto} von {players.length} mit Foto. Kreis antippen, um ein Foto zu wählen oder neu auszurichten. Am Computer
-				kannst du Bilder auch hineinziehen oder einfügen. Heißt die Datei wie der Spieler, wird sie gleich zugeordnet.
-			</span>
+			<span class="muted hint">{withPhoto} von {players.length} mit Foto</span>
 		</div>
 		<ol class="list">
 			{#each players as p (p.id)}

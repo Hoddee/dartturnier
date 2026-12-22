@@ -17,7 +17,7 @@
 
 <h2 class="page-title">Live</h2>
 {#if store.data.matches.length === 0}
-	<p class="muted">Sobald der Spielplan steht, laufen hier die Spielstände der vier Scheiben live.</p>
+	<p class="muted">Noch kein Spielplan</p>
 {:else}
 	<div class="boards">
 		{#each boards as b (b)}<BoardLive board={b} />{/each}

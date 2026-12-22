@@ -186,7 +186,7 @@
 				</div>
 			</section>
 		{:else if m.status === 'finished'}
-			<p class="muted">Dieses Ergebnis wurde von Hand eingetragen, deshalb gibt es keinen Verlauf.</p>
+			<p class="muted">Von Hand eingetragen, kein Verlauf</p>
 		{/if}
 
 		{#if rows.length}

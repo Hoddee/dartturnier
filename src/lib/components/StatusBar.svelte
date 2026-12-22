@@ -27,7 +27,7 @@
 		<button class="btn small" onclick={() => store.reload()}>Erneut laden</button>
 	</div>
 {:else if offline}
-	<div class="bar warn" role="status">Verbindung unterbrochen, die Anzeige aktualisiert sich wieder, sobald das Netz zurück ist.</div>
+	<div class="bar warn" role="status">Keine Verbindung</div>
 {/if}
 </aside>
 {/if}

@@ -9,7 +9,6 @@
 	<Logos size={4} />
 	{#if page.status === 404}
 		<h1>Diese Seite gibt es nicht</h1>
-		<p class="muted">Die Adresse ist falsch geschrieben oder die Seite wurde verschoben.</p>
 	{:else}
 		<h1>Da ist etwas schiefgelaufen</h1>
 		<p class="muted">{page.error?.message ?? 'Unbekannter Fehler'}</p>

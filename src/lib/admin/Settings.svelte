@@ -53,7 +53,6 @@
 		tiebreakers = [...s.tiebreakers];
 	}
 
-	const groupStarted = $derived(store.data.matches.some((m) => m.stage === 'group' && m.status !== 'scheduled'));
 	const openKo = $derived(store.data.matches.filter((m) => m.stage === 'ko' && m.status === 'scheduled'));
 	const openGroup = $derived(store.data.matches.filter((m) => m.stage === 'group' && m.status === 'scheduled'));
 
@@ -153,10 +152,6 @@
 	</div>
 
 	<h3 class="sub">Zeitplan</h3>
-	<p class="muted small">
-		Gruppenspiele laufen pro Scheibe im festen Takt ab Turnierbeginn. Die KO-Runden starten zu den eingetragenen Uhrzeiten.
-		Der Plan ist eine Richtschnur: Spiele starten trotzdem, sobald die Scheibe frei ist.
-	</p>
 	<div class="grid">
 		<div>
 			<label for="date">Turniertag</label>
@@ -181,7 +176,6 @@
 	</div>
 
 	<h3 class="sub">Reihenfolge bei Punktgleichheit</h3>
-	<p class="muted small">Bleibt danach immer noch Gleichstand, entscheidet die Turnierleitung (Reiter Spielplan).</p>
 	<ol class="tb">
 		{#each tiebreakers as key, i (key)}
 			<li>
@@ -198,22 +192,15 @@
 
 	<div class="save">
 		<button class="btn primary" onclick={save} disabled={ui.busy}>Einstellungen speichern</button>
-		<span class="muted small">
-			Neue Leg-Zahlen gelten für alle noch nicht begonnenen Spiele.
-			{#if groupStarted}Laufende und beendete Spiele bleiben unverändert.{/if}
-		</span>
 	</div>
 </section>
 
 <section class="panel">
 	<h2>Board-PIN für die Tablets</h2>
 	{#if store.demo}
-		<p class="muted">Im Demo-Modus lautet die PIN immer <strong>demo</strong>.</p>
+		<p class="muted">Im Demo-Modus immer <strong>demo</strong>.</p>
 	{:else}
-		<p class="muted">
-			Damit melden sich die Tablets an den Scheiben an. Nach einer Änderung
-			müssen alle Tablets neu eingerichtet werden.
-		</p>
+		<p class="muted">Eine neue PIN muss auf jedem Tablet neu eingegeben werden.</p>
 		<div class="keyrow">
 			<input type="text" bind:value={boardKey} placeholder="neue PIN (mind. 4 Zeichen)" inputmode="numeric" autocomplete="off" />
 			<button class="btn" onclick={generateKey}>Vorschlag</button>

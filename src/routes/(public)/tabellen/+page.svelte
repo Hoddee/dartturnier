@@ -19,7 +19,7 @@
 
 <h2 class="page-title">Gruppen</h2>
 {#if standings.length === 0}
-	<p class="muted">Die Gruppen sind noch nicht eingeteilt.</p>
+	<p class="muted">Noch keine Gruppen</p>
 {:else}
 	<div class="filters">
 		<Chips
@@ -40,7 +40,7 @@
 				<h3>Spiele der Gruppe {picked}</h3>
 				<div class="cards">
 					{#each matches as m (m.id)}<MatchCard match={m} showQueue />{:else}
-						<p class="muted">Der Spielplan ist noch nicht erstellt.</p>{/each}
+						<p class="muted">Noch kein Spielplan</p>{/each}
 				</div>
 			</div>
 		</div>
@@ -54,9 +54,6 @@
 			{/each}
 		</div>
 	{/if}
-	<p class="muted note">
-		Die ersten beiden jeder Gruppe kommen ins Achtelfinale. Bei Punktgleichheit entscheidet zuerst der direkte Vergleich.
-	</p>
 {/if}
 
 <style>
@@ -82,9 +79,5 @@
 		display: inline-block;
 		padding: 0.6rem 0.25rem;
 		font-weight: 600;
-	}
-	.note {
-		margin-top: 1.25rem;
-		font-size: 0.9rem;
 	}
 </style>

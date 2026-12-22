@@ -98,11 +98,6 @@
 	{#if groups.length === 0}
 		<p class="muted">Zuerst die Gruppen einteilen.</p>
 	{:else}
-		<p class="muted">
-			Jeder gegen jeden in jeder Gruppe, {store.data.settings.group_legs_to_win} gewonnene Legs pro Spiel. Gruppen A+E
-			spielen auf Scheibe 1, B+F auf 2, C+G auf 3, D+H auf 4.
-			{#if eightGroups}Der KO-Baum wird gleich mit angelegt.{/if}
-		</p>
 		{#if groupMatches.length}
 			<p>
 				<strong class="num">{groupMatches.length}</strong> Gruppenspiele{#if koMatches.length}, <strong class="num"
@@ -111,10 +106,10 @@
 			</p>
 		{/if}
 		{#if groupStarted}
-			<p class="muted">Die Gruppenphase läuft, der Plan kann nicht mehr neu erstellt werden.</p>
+			<p class="muted">Gesperrt, die Gruppenphase läuft.</p>
 		{:else}
 			{#if !groupsFull}
-				<p class="warn">Noch nicht alle Spieler eingeteilt bzw. nicht alle Gruppen voll (je 4 Spieler).</p>
+				<p class="warn">Noch nicht alle Gruppen voll.</p>
 			{/if}
 			<button class="btn primary" onclick={createSchedule} disabled={ui.busy || !groupsFull}>
 				{groupMatches.length ? 'Spielplan neu erstellen' : 'Spielplan erstellen'}
@@ -126,10 +121,7 @@
 {#if groupMatches.length}
 	<section class="panel step">
 		<h2>Achtelfinale befüllen</h2>
-		<p class="muted">
-			{groupsDone} von {groups.length} Gruppen abgeschlossen. Sobald eine Gruppe fertig ist, können ihre beiden Aufsteiger
-			eingetragen werden. Die Sieger der KO-Spiele rücken danach automatisch weiter.
-		</p>
+		<p class="muted">{groupsDone} von {groups.length} Gruppen abgeschlossen</p>
 		{#if !eightGroups}
 			<p class="warn">Der KO-Baum braucht genau 8 Gruppen.</p>
 		{:else if assignments.length}
@@ -151,7 +143,7 @@
 		{:else}
 			<p class="muted">
 				{#if koMatches.filter((m) => m.round === 'R16').every((m) => m.player_a && m.player_b)}Alle Achtelfinals sind
-					eingetragen.{:else}Gerade gibt es nichts Neues einzutragen.{/if}
+					eingetragen.{:else}Noch keine neuen Aufsteiger.{/if}
 			</p>
 		{/if}
 
@@ -159,9 +151,6 @@
 			<div class="tie">
 				<h3>Gruppe {s.group.id}: {s.blocked ? 'Gleichstand um den Aufstieg' : 'Reihenfolge manuell festgelegt'}</h3>
 				{#if s.blocked}
-					<p class="muted">
-						Nach allen Kriterien gleichauf. Entscheidet vor Ort (z. B. per Ausbullen) und legt hier die Reihenfolge fest.
-					</p>
 					<ol>
 						{#each tiedOrder(s) as pid, i (pid)}
 							<li>
@@ -185,7 +174,6 @@
 {#if store.demo && groupMatches.length}
 	<section class="panel step demo">
 		<h2>Demo: Spiele simulieren</h2>
-		<p class="muted">Spielt offene Spiele mit zufälligen, realistischen Würfen durch. Nur im Demo-Modus verfügbar.</p>
 		<div class="row">
 			<button class="btn" onclick={() => simulate('group')} disabled={ui.busy}>Offene Gruppenspiele simulieren</button>
 			<button class="btn" onclick={() => simulate('ko')} disabled={ui.busy}>Bereite KO-Spiele simulieren</button>

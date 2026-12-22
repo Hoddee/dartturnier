@@ -92,10 +92,7 @@
 	{:else if !session}
 		<form class="panel login" onsubmit={login}>
 			<h1>Anmelden</h1>
-			<p class="muted">
-				{#if store.demo}Demo-Modus: beliebige E-Mail und beliebiges Passwort.{:else}Mit dem Account, den du in Supabase unter
-					Authentication → Users angelegt hast.{/if}
-			</p>
+			{#if store.demo}<p class="muted">Demo-Modus: E-Mail und Passwort beliebig</p>{/if}
 			<label for="email">E-Mail</label>
 			<input id="email" type="email" autocomplete="username" bind:value={email} required={!store.demo} />
 			<label for="pw" class="pw">Passwort</label>

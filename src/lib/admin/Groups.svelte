@@ -300,15 +300,7 @@
 <section class="panel head">
 	<div>
 		<h2>Gruppen einteilen</h2>
-		{#if started}
-			<p class="muted">Die Gruppenphase läuft bereits, die Einteilung ist gesperrt.</p>
-		{:else}
-			<p class="muted">
-				Spieler mit der Maus oder dem Finger in eine Gruppe ziehen. Ist eine Gruppe voll, einfach auf einen Spieler ziehen, um zu tauschen. Alternativ
-				antippen und dann die Gruppe antippen.
-				{#if hasSchedule}Der Spielplan wird automatisch angepasst.{/if}
-			</p>
-		{/if}
+		{#if started}<p class="muted">Gesperrt, die Gruppenphase läuft.</p>{/if}
 	</div>
 	<div class="status">
 		<div class="meter" aria-label="{filled} von {groupIds.length} Gruppen voll">
@@ -327,10 +319,10 @@
 		</div>
 	{/if}
 	{#if players.length !== 32}
-		<p class="warn">Aktuell {players.length} Spieler. Der KO-Baum ist für genau 32 Spieler (8 Gruppen) ausgelegt.</p>
+		<p class="warn">{players.length} von 32 Spielern. Der KO-Baum braucht genau 32.</p>
 	{/if}
 	{#if complete && !hasSchedule}
-		<p class="ok">Alle Gruppen sind voll. Jetzt im Bereich „Spielplan“ den Spielplan erstellen.</p>
+		<p class="ok">Alle Gruppen voll. Weiter mit „Spielplan“.</p>
 	{/if}
 </section>
 

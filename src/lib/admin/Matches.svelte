@@ -145,10 +145,6 @@
 			</div>
 		{/each}
 	</div>
-	<p class="muted note">
-		Abweichung vom Zeitplan beim aktuellen Spiel jeder Scheibe. Wird erst am Turniertag angezeigt; Zeiten unter
-		Einstellungen.
-	</p>
 </section>
 
 <section class="panel">
@@ -235,10 +231,6 @@
 			</table>
 		</div>
 	{/if}
-	<p class="muted note">
-		„Ergebnis eintragen“ ist für den Notfall (z. B. Tablet ausgefallen): Es zählt für die Tabelle, ohne Darts für die
-		Statistik. „Zurücksetzen“ löscht alle Darts eines Spiels, danach startet es an der Scheibe neu.
-	</p>
 </section>
 
 <style>

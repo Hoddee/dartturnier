@@ -46,7 +46,6 @@
 <main>
 	<Logos size={4} />
 	<h1>Scheibe einrichten</h1>
-	<p class="muted">Einmal pro Tablet. Danach zeigt das Tablet automatisch immer das nächste Spiel dieser Scheibe.</p>
 
 	<form onsubmit={start}>
 		<fieldset>
@@ -70,11 +69,6 @@
 		</button>
 	</form>
 
-	<p class="tip muted">
-		Tipp: Als App auf den Startbildschirm legen und sperren, damit niemand die Seite verlässt. iPad: Safari → „Teilen →
-		Zum Home-Bildschirm“, dann „Geführter Zugriff“. Android: Chrome-Menü → „Zum Startbildschirm hinzufügen“, dann „App
-		anheften“.
-	</p>
 </main>
 
 <style>
@@ -140,9 +134,5 @@
 	.error {
 		color: #ff9aa0;
 		margin: 0.75rem 0 0;
-	}
-	.tip {
-		margin-top: 2rem;
-		font-size: 0.9rem;
 	}
 </style>

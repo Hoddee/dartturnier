@@ -51,7 +51,7 @@
 
 <h2 class="page-title">Spielplan</h2>
 {#if all.length === 0}
-	<p class="muted">Der Spielplan ist noch nicht erstellt.</p>
+	<p class="muted">Noch kein Spielplan</p>
 {:else}
 	<div class="filters">
 		<Chips
@@ -86,10 +86,7 @@
 		<p class="muted">{status === 'finished' ? 'Noch keine Ergebnisse.' : 'Hier sind alle Spiele gespielt.'}</p>
 	{/each}
 
-	<p class="muted note">
-		{dateLabel ? `${dateLabel}, ` : ''}Beginn {store.data.settings.start_time} Uhr. Die Uhrzeiten sind ein Richtwert: Gespielt wird,
-		sobald die Scheibe frei ist.
-	</p>
+	<p class="muted note">{dateLabel ? `${dateLabel}, ` : ''}Beginn {store.data.settings.start_time} Uhr. Zeiten sind Richtwerte.</p>
 {/if}
 
 <style>

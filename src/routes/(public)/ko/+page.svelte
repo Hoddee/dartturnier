@@ -24,7 +24,7 @@
 
 <h2 class="page-title">KO-Runde</h2>
 {#if ko.length === 0}
-	<p class="muted">Der Turnierbaum erscheint hier, sobald der Spielplan erstellt ist.</p>
+	<p class="muted">Noch kein Spielplan</p>
 {:else}
 	<!-- Handy: eine Runde nach der anderen. Ab Tablet-Breite der ganze Baum. -->
 	<div class="phone">
@@ -39,7 +39,6 @@
 		</div>
 	</div>
 	<div class="wide"><Bracket /></div>
-	<p class="muted note">Spieler aus derselben Gruppe können sich frühestens im Finale wieder begegnen.</p>
 {/if}
 
 <style>
@@ -50,10 +49,6 @@
 		display: grid;
 		gap: 0.6rem;
 		margin-top: 0.8rem;
-	}
-	.note {
-		margin-top: 1.25rem;
-		font-size: 0.9rem;
 	}
 	@media (min-width: 860px) {
 		.phone {

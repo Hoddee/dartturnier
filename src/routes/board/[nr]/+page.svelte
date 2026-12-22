@@ -228,7 +228,7 @@
 		<div class="menu" role="dialog" aria-label="Menü">
 			<p class="muted">Scheibe {board}</p>
 			{#if pendingCount}
-				<p class="warn">Noch {pendingCount} Eingabe(n) nicht gesendet. Bitte erst warten, bis „Gespeichert“ erscheint.</p>
+				<p class="warn">Noch {pendingCount} Eingabe(n) nicht gesendet. Bitte kurz warten.</p>
 			{/if}
 			<a class="btn" href="/">Zur Live-Seite</a>
 			<a class="btn" href="/board">Andere Scheibe wählen</a>
@@ -253,19 +253,19 @@
 			<div class="center">
 				<h1>Gerade kein Spiel</h1>
 				{#if upcoming.length}
-					<p class="muted">Die nächsten Spiele warten noch auf ihre Spieler:</p>
+					<p class="muted">Danach:</p>
 					<ul class="queue">
 						{#each upcoming as m (m.id)}
 							<li>{roundLabel(m)}: {pairName(m)}</li>
 						{/each}
 					</ul>
 				{:else}
-					<p class="muted">Auf dieser Scheibe sind alle Spiele gespielt. Danke!</p>
+					<p class="muted">Alle Spiele gespielt</p>
 				{/if}
 			</div>
 		{:else if match.status === 'scheduled'}
 			<div class="ready">
-				<p class="muted lead">Nächstes Spiel · bitte zur Scheibe {board}</p>
+				<p class="muted lead">Nächstes Spiel</p>
 				<div class="duo">
 					{#each [0, 1] as const as slot (slot)}
 						{@const isReady = slot === 0 ? match.ready_a : match.ready_b}
@@ -280,10 +280,7 @@
 						{#if slot === 0}<span class="vs muted">gegen</span>{/if}
 					{/each}
 				</div>
-				<p class="scorer-note">
-					{#if scorerName}<strong>{scorerName}</strong> zählt dieses Spiel und gibt die Darts ein.{:else}Zähler offen: Bitte jemanden
-						suchen, der die Darts eingibt.{/if}
-				</p>
+				<p class="scorer-note">Zähler: <strong>{scorerName ?? 'offen'}</strong></p>
 				{#if upcoming.length}
 					<p class="muted after">Danach: {pairName(upcoming[0])}</p>
 				{/if}
@@ -291,14 +288,13 @@
 		{:else if !match.first_thrower_set}
 			<div class="ready">
 				<h1>Ausbullen</h1>
-				<p class="muted lead">Wer hat das Ausbullen gewonnen und wirft im ersten Leg an?</p>
+				<p class="muted lead">Wer fängt an?</p>
 				<div class="duo">
 					{#each [0, 1] as const as slot (slot)}
 						<button class="btn primary bigpick" disabled={busy} onclick={() => firstThrower(slot)}>{names[slot]}</button>
 						{#if slot === 0}<span class="vs muted">oder</span>{/if}
 					{/each}
 				</div>
-				<p class="muted after">Danach wechselt der Anwurf jedes Leg automatisch.</p>
 			</div>
 		{:else if sync}
 			<div class="play">
