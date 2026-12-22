@@ -256,6 +256,12 @@
 		max-width: calc(100vw - 2rem);
 		font-weight: 600;
 	}
+	.toast {
+		z-index: 60;
+	}
+	:global(html.stream) .toast.ok {
+		display: none;
+	}
 	.toast.ok {
 		background: #14593a;
 	}

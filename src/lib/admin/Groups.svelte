@@ -261,8 +261,19 @@
 		move(pid, zone, null);
 	}
 
+	/**
+	 * Ansicht für den Livestream: alles auf einem Bildschirm, unten rechts bleibt die Ecke für die Kamera frei.
+	 * Die Grundschriftgröße richtet sich dabei nach dem Fenster (Klasse am <html>).
+	 */
+	let stream = $state(false);
+	$effect(() => {
+		document.documentElement.classList.toggle('stream', stream);
+		return () => document.documentElement.classList.remove('stream');
+	});
+
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
+			if (!selected && !drag) stream = false;
 			selected = null;
 			if (drag) {
 				drag = null;
@@ -297,9 +308,10 @@
 	</div>
 {/snippet}
 
+<div class="wrap" class:stream>
 <section class="panel head">
 	<div>
-		<h2>Gruppen einteilen</h2>
+		<h2>{stream ? 'Auslosung' : 'Gruppen einteilen'}</h2>
 		{#if started}<p class="muted">Gesperrt, die Gruppenphase läuft.</p>{/if}
 	</div>
 	<div class="status">
@@ -308,16 +320,17 @@
 		</div>
 		<span class="count"><strong>{players.length - pool.length}</strong> / {players.length} eingeteilt</span>
 	</div>
-	{#if !started}
-		<div class="row">
+	<div class="row">
+		{#if !started}
 			<button class="btn primary" disabled={!pool.length || ui.busy} onclick={fillRandom}>
 				{assigned.size ? 'Rest zufällig auslosen' : 'Alle zufällig auslosen'}
 			</button>
 			<button class="btn" class:danger={confirmClear} disabled={!assigned.size || ui.busy} onclick={clearAll}>
 				{confirmClear ? 'Wirklich alle zurücklegen?' : 'Alle zurücklegen'}
 			</button>
-		</div>
-	{/if}
+		{/if}
+		<button class="btn" onclick={() => (stream = !stream)}>{stream ? 'Beenden' : 'Stream-Ansicht'}</button>
+	</div>
 	{#if players.length !== 32}
 		<p class="warn">{players.length} von 32 Spielern. Der KO-Baum braucht genau 32.</p>
 	{/if}
@@ -340,7 +353,7 @@
 			<span class="badge">{pool.length}</span>
 		</header>
 		{#if pool.length}
-			<div class="pool-list">
+			<div class="pool-list" style="--rows:{Math.max(11, Math.ceil(pool.length / 3))}">
 				{#each pool as pid (pid)}
 					<div class="cell" animate:flip={flipOpts} in:scale={{ start: 0.85, duration: 180 }}>
 						{@render chip(pid, POOL)}
@@ -384,6 +397,7 @@
 			</section>
 		{/each}
 	</div>
+</div>
 </div>
 
 {#if drag}
@@ -672,6 +686,112 @@
 			0 0 0 2px rgba(54, 112, 255, 0.35);
 		transform: rotate(-2deg) scale(1.04);
 		cursor: grabbing;
+	}
+
+	/* ---------- Stream-Ansicht: links die Gruppen, rechts die Spieler, unten rechts die Kamera ---------- */
+	:global(html.stream) {
+		font-size: min(0.84vw, 1.58vh);
+		overflow: hidden;
+	}
+	.stream {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: grid;
+		grid-template-columns: minmax(0, 63fr) minmax(0, 37fr);
+		grid-template-rows: auto minmax(0, 1fr) 37vh;
+		gap: 0.8rem;
+		padding: 0.8rem 0.8rem 0.8rem;
+		background: var(--navy-900);
+		font-size: 1rem;
+	}
+	.stream .head {
+		grid-area: 1 / 2;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: 0.6rem 1rem;
+		margin: 0;
+		padding: 0.8rem 1rem;
+	}
+	.stream .head h2 {
+		margin: 0;
+		font-size: 1.6rem;
+	}
+	.stream .status {
+		justify-content: flex-end;
+	}
+	.stream .count strong {
+		font-size: 1.5rem;
+	}
+	.stream .row,
+	.stream .warn {
+		grid-column: 1 / -1;
+	}
+	.stream .row .btn {
+		font-size: 0.95rem;
+		padding: 0.4rem 0.9rem;
+		min-height: 0;
+	}
+	.stream .ok,
+	.stream .full-hint,
+	.stream .grip {
+		display: none;
+	}
+	.stream .board {
+		display: contents;
+	}
+	.stream .zone {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.stream .pool {
+		grid-area: 2 / 2;
+	}
+	.stream .pool-list {
+		flex: 1;
+		min-height: 0;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+	}
+	.stream .groups {
+		grid-area: 1 / 1 / -1 / 1;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-rows: repeat(2, minmax(0, 1fr));
+	}
+	.stream .group h3 {
+		font-size: 1.5rem;
+	}
+	.stream .letter {
+		width: 2.2rem;
+		height: 2.2rem;
+		font-size: 1.5rem;
+	}
+	.stream .slots {
+		flex: 1;
+		min-height: 0;
+		gap: 0.5rem;
+		grid-template-rows: repeat(4, minmax(0, 1fr));
+	}
+	.stream .chip,
+	.stream .slot-empty {
+		height: 100%;
+		min-height: 0;
+	}
+	.stream .pool .chip {
+		padding-block: 0;
+	}
+	.stream .slots .chip {
+		font-size: 1.35rem;
+	}
+	.stream .name {
+		white-space: normal;
+		line-height: 1.15;
+		overflow-wrap: break-word;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ghost {
