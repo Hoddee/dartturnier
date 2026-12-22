@@ -211,7 +211,7 @@
 		<p class="muted">Im Demo-Modus lautet die PIN immer <strong>demo</strong>.</p>
 	{:else}
 		<p class="muted">
-			Damit melden sich die Tablets an den Scheiben an. Standard-PIN ist <strong>1947</strong>. Nach einer Änderung
+			Damit melden sich die Tablets an den Scheiben an. Nach einer Änderung
 			müssen alle Tablets neu eingerichtet werden.
 		</p>
 		<div class="keyrow">

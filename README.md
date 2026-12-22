@@ -26,7 +26,7 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 
 ## 1. Supabase einrichten
 
-Das Projekt **Dartturnier_Software** (`https://ukqddtrmxxughmtrcjqr.supabase.co`) ist eingerichtet: alle Migrationen aus `supabase/migrations/` sind ausgeführt, die Board-PIN ist **1947**.
+Das Projekt **Dartturnier_Software** (`https://ukqddtrmxxughmtrcjqr.supabase.co`) ist eingerichtet: alle Migrationen aus `supabase/migrations/` sind ausgeführt, die Board-PIN ist gesetzt (sie steht absichtlich nicht hier).
 
 Für ein neues Projekt die Dateien in `supabase/migrations/` der Reihe nach im **SQL Editor** ausführen.
 
@@ -64,7 +64,7 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 2. **Spieler:** 32 Namen einfügen, ein Name pro Zeile. Doppelte Namen werden angezeigt.
 3. **Gruppen:** Spieler per Drag & Drop in die Gruppen ziehen (oder antippen und Gruppe antippen), „Rest zufällig auslosen“ füllt freie Plätze. In eine volle Gruppe auf einen Spieler ziehen = tauschen. Namen lassen sich unter „Spieler“ jederzeit ändern.
 4. **Spielplan:** „Spielplan erstellen“ legt die 48 Gruppenspiele (12 pro Scheibe) und den KO-Baum an. Gruppen A+E spielen auf Scheibe 1, B+F auf 2, C+G auf 3, D+H auf 4. Kein Spieler hat zwei Spiele direkt hintereinander.
-5. **Einstellungen:** Legs pro Runde (First to: Gruppe 3, Achtelfinale 3, Viertelfinale 4, Halbfinale 5, Spiel um Platz 3: 5, Finale 6), Reihenfolge der Tiebreaker, Turniername. Hier änderst du auch die **Board-PIN** (aktuell 1947).
+5. **Einstellungen:** Legs pro Runde (First to: Gruppe 3, Achtelfinale 3, Viertelfinale 4, Halbfinale 5, Spiel um Platz 3: 5, Finale 6), Reihenfolge der Tiebreaker, Turniername. Hier änderst du auch die **Board-PIN**.
 6. **Tablets:** auf jedem Tablet `/board` öffnen, Scheibe wählen, PIN eingeben. iPad: Safari „Teilen → Zum Home-Bildschirm“, dann **Geführter Zugriff** (Einstellungen → Bedienungshilfen). Android: Chrome „Zum Startbildschirm hinzufügen“, dann **App anheften** (Einstellungen → Sicherheit).
 7. **Fernseher:** `/tv` im Browser öffnen, „Vollbild“ drücken.
 8. **Probelauf:** ein, zwei Spiele mit echten Tablets durchspielen und danach unter Admin → Spiele wieder zurücksetzen.
