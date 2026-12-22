@@ -44,7 +44,7 @@
 			if (lastKo.round === 'P3') return 'Vierter Platz';
 			return `Ausgeschieden im ${roundLabel(lastKo)}`;
 		}
-		if (lastKo?.winner_id === id && lastKo.round === 'F') return 'Turniersieger! 🏆';
+		if (lastKo?.winner_id === id && lastKo.round === 'F') return 'Turniersieger!';
 		if (lastKo?.winner_id === id && lastKo.round === 'P3') return 'Dritter Platz!';
 		return '';
 	});
@@ -87,10 +87,9 @@
 	.my {
 		display: grid;
 		gap: 0.7rem;
-		padding: 0.9rem;
-		border: 1px solid var(--blue);
+		padding: 1rem;
 		border-radius: var(--r-lg);
-		background: linear-gradient(160deg, rgba(59, 130, 240, 0.16), transparent 60%), var(--navy-850);
+		background: var(--navy-850);
 		min-width: 0;
 	}
 	header {
@@ -126,6 +125,9 @@
 		flex: none;
 		font-size: 0.88rem;
 		padding: 0.6rem 0;
+	}
+	.my :global(.mc:not(.live)) {
+		background: var(--navy-800);
 	}
 	.out {
 		margin: 0;

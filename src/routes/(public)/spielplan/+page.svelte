@@ -49,7 +49,7 @@
 	});
 </script>
 
-<h2>Spielplan</h2>
+<h2 class="page-title">Spielplan</h2>
 {#if all.length === 0}
 	<p class="muted">Der Spielplan ist noch nicht erstellt.</p>
 {:else}

@@ -445,13 +445,14 @@
 	.count strong {
 		color: var(--text);
 		font-family: var(--font-num);
+		font-stretch: var(--w-num);
 		font-size: 1.15rem;
 	}
 	.warn {
 		color: var(--gold);
 	}
 	.ok {
-		color: #6ee7a8;
+		color: #6be7a6;
 	}
 	.btn.danger {
 		background: var(--red);
@@ -475,8 +476,8 @@
 	.zone {
 		border-radius: var(--r-md);
 		padding: 0.75rem;
-		border: 2px solid var(--line);
-		background: var(--navy-900);
+		border: 2px solid transparent;
+		background: var(--navy-850);
 		transition:
 			border-color 0.15s,
 			background 0.15s,
@@ -509,6 +510,7 @@
 	}
 	.badge {
 		font-family: var(--font-num);
+		font-stretch: var(--w-num);
 		font-weight: 700;
 		min-width: 1.8rem;
 		text-align: center;
@@ -541,7 +543,7 @@
 		background: var(--navy-850);
 	}
 	.group.full {
-		border-color: rgba(34, 168, 101, 0.45);
+		border-color: transparent;
 	}
 	.letter {
 		display: inline-grid;
@@ -552,6 +554,7 @@
 		background: var(--blue-strong);
 		color: #fff;
 		font-family: var(--font-num);
+		font-stretch: var(--w-num);
 		font-size: 1.05rem;
 	}
 	.meta {
@@ -569,14 +572,14 @@
 	.zone.armed {
 		border-color: var(--blue);
 		background: #12306180;
-		box-shadow: 0 0 0 4px rgba(59, 130, 240, 0.18);
+		box-shadow: 0 0 0 4px rgba(54, 112, 255, 0.18);
 	}
 	.zone.armed {
 		cursor: pointer;
 	}
 	.zone.blocked {
 		border-color: var(--red);
-		box-shadow: 0 0 0 4px rgba(236, 35, 48, 0.15);
+		box-shadow: 0 0 0 4px rgba(255, 51, 68, 0.15);
 	}
 	.full-hint {
 		margin: 0.5rem 0 0;
@@ -593,8 +596,8 @@
 		min-height: 2.6rem;
 		padding: 0.35rem 0.55rem 0.35rem 0.4rem;
 		border-radius: var(--r-sm);
-		background: var(--navy-700);
-		border: 1px solid var(--line-strong);
+		background: var(--navy-800);
+		border: 1px solid transparent;
 		color: var(--text);
 		font-weight: 600;
 	}
@@ -611,7 +614,7 @@
 			transform 0.15s;
 	}
 	.chip:hover {
-		background: var(--navy-600);
+		background: var(--navy-700);
 	}
 	.chip:focus-visible {
 		outline: 2px solid var(--gold);
@@ -621,7 +624,7 @@
 		cursor: default;
 	}
 	.chip.locked:hover {
-		background: var(--navy-700);
+		background: var(--navy-800);
 	}
 	.name {
 		flex: 1;
@@ -638,7 +641,7 @@
 	.chip.sel {
 		border-color: var(--gold);
 		background: #3d3415;
-		box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.25);
+		box-shadow: 0 0 0 3px rgba(255, 204, 77, 0.25);
 	}
 	.chip.ghosted {
 		opacity: 0.3;
@@ -657,15 +660,13 @@
 		border: 1.5px dashed var(--line-strong);
 		color: var(--muted);
 		font-size: 0.8rem;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		transition:
 			border-color 0.15s,
 			background 0.15s;
 	}
 	.slot-empty.next {
 		border-color: var(--blue);
-		background: rgba(59, 130, 240, 0.12);
+		background: rgba(54, 112, 255, 0.12);
 		color: var(--text-2);
 	}
 	.ghost {
@@ -676,7 +677,7 @@
 		border-color: var(--blue);
 		box-shadow:
 			0 14px 30px rgba(0, 0, 0, 0.5),
-			0 0 0 2px rgba(59, 130, 240, 0.35);
+			0 0 0 2px rgba(54, 112, 255, 0.35);
 		transform: rotate(-2deg) scale(1.04);
 		cursor: grabbing;
 	}

@@ -24,7 +24,7 @@
 		{@const rest = state.remaining[slot]}
 		{@const co = active ? checkoutLabels(rest, 3 - state.currentVisit.length) : null}
 		{@const lv = lastVisit(slot)}
-		<section class="p" class:active>
+		<section class="p" class:active class:on-blue={active}>
 			<div class="top">
 				{#if ids[slot]}<Avatar playerId={ids[slot]} size={2.4} />{/if}
 				<h2>{names[slot]}</h2>
@@ -61,14 +61,13 @@
 	}
 	.p {
 		background: var(--navy-850);
-		border: 2px solid var(--line);
 		border-radius: var(--r-lg);
-		padding: 0.7rem 1rem;
+		padding: 0.9rem 1.2rem;
 		min-width: 0;
+		transition: background 0.25s;
 	}
 	.p.active {
-		border-color: var(--blue);
-		background: linear-gradient(180deg, rgba(59, 130, 240, 0.2), var(--navy-850) 70%);
+		background: var(--blue-strong);
 	}
 	.top {
 		display: flex;
@@ -89,13 +88,17 @@
 		line-height: 1;
 		padding: 0.15rem 0.6rem;
 		border-radius: var(--r-sm);
-		background: var(--navy-950);
+		background: rgba(5, 10, 21, 0.4);
+	}
+	.p:not(.active) .rest {
+		color: var(--text-2);
 	}
 	.rest {
 		font-size: clamp(4rem, 11vh, 7.5rem);
-		font-weight: 800;
-		line-height: 1;
-		margin: 0.2rem 0;
+		font-weight: 850;
+		letter-spacing: -0.02em;
+		line-height: 0.95;
+		margin: 0.3rem 0;
 	}
 	.visit {
 		display: flex;
@@ -110,13 +113,13 @@
 		display: grid;
 		place-items: center;
 		border-radius: var(--r-sm);
-		border: 1px dashed var(--line-strong);
+		background: rgba(5, 10, 21, 0.28);
 		font-size: 1.4rem;
 		font-weight: 700;
 	}
 	.slot.filled {
-		border-style: solid;
-		background: var(--navy-800);
+		background: #fff;
+		color: var(--blue-deep);
 	}
 	.last {
 		font-size: 0.95rem;
@@ -140,8 +143,8 @@
 	.co {
 		padding: 0.1rem 0.55rem;
 		border-radius: var(--r-sm);
-		background: rgba(34, 168, 101, 0.2);
-		color: #6fe3a8;
+		background: #0c5c37;
+		color: #d6ffe8;
 		font-weight: 700;
 		font-size: 1.25rem;
 	}

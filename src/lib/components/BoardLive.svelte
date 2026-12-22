@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { holds } from '$lib/data/holds.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import { currentMatchForBoard, formatTime, matchState, nameOf, plannedStart, roundLabel, upcomingForBoard, formatAverage } from '$lib/logic/derive';
 	import { checkoutLabels } from '$lib/engine/checkout';
@@ -6,39 +7,19 @@
 	import { threeDartAverage } from '$lib/engine/match';
 	import { onDestroy } from 'svelte';
 	import Avatar from './Avatar.svelte';
+	import Roll from './Roll.svelte';
 
 	interface Props {
 		board: number;
 		/** Große Darstellung für den Fernseher */
 		large?: boolean;
-		/** So lange bleibt ein gerade beendetes Spiel mit Ergebnis stehen (Sekunden) */
-		holdSeconds?: number;
 	}
-	let { board, large = false, holdSeconds = 20 }: Props = $props();
+	let { board, large = false }: Props = $props();
 
 	const current = $derived(currentMatchForBoard(store.data.matches, board));
 
-	// Gerade beendetes Spiel eine Weile stehen lassen, damit alle das Ergebnis sehen
-	const prevStatus = new Map<string, string>();
-	let heldId = $state<string | null>(null);
-	let holdTimer: ReturnType<typeof setTimeout> | undefined;
-	$effect(() => {
-		for (const m of store.data.matches) {
-			if (m.board !== board) continue;
-			const before = prevStatus.get(m.id);
-			if (before === 'live' && m.status === 'finished') {
-				heldId = m.id;
-				clearTimeout(holdTimer);
-				holdTimer = setTimeout(() => (heldId = null), holdSeconds * 1000);
-			}
-			if (heldId === m.id && m.status !== 'finished') heldId = null; // Undo am iPad
-			prevStatus.set(m.id, m.status);
-		}
-	});
-	onDestroy(() => {
-		clearTimeout(holdTimer);
-		clearTimeout(legTimer);
-	});
+	const heldId = $derived(holds.byBoard[board] ?? null);
+	onDestroy(() => clearTimeout(legTimer));
 
 	const held = $derived(heldId ? (store.data.matches.find((m) => m.id === heldId) ?? null) : null);
 	const match = $derived(held ?? current);
@@ -96,18 +77,21 @@
 	</header>
 
 	{#if match && ms}
+		{@const turn = finishedHold ? (match.winner_id === match.player_b ? 1 : 0) : ms.currentPlayer}
 		<div class="players">
+			<!-- blaue Fläche wandert zum Werfer, nach dem Spiel golden zum Sieger -->
+			{#if live || finishedHold}<span class="turn" class:right={turn === 1} class:gold={finishedHold} aria-hidden="true"></span>{/if}
 			{#each [0, 1] as const as slot (slot)}
 				{@const pid = slot === 0 ? match.player_a : match.player_b}
 				{@const active = live && !ms.finished && ms.currentPlayer === slot}
 				{@const rest = ms.remaining[slot]}
 				{@const co = active && rest <= 170 ? checkoutLabels(rest, 3 - ms.currentVisit.length) : null}
 				{@const won = finishedHold && match.winner_id === pid}
-				<div class="player" class:active class:legwon={legFlash === slot} class:won class:lost={finishedHold && !won}>
+				<div class="player" class:active class:on-blue={active} class:legwon={legFlash === slot} class:won class:lost={finishedHold && !won}>
 					<div class="name-row">
 						<Avatar playerId={pid} size={large ? 3 : 2.2} />
 						<span class="name">{nameOf(players, pid)}</span>
-						<span class="legs num" aria-label="Legs">{ms.legsWon[slot]}</span>
+						<span class="legs num" aria-label="Legs">{finishedHold ? (slot === 0 ? match.legs_a : match.legs_b) : ms.legsWon[slot]}</span>
 					</div>
 					{#if finishedHold}
 						<div class="rest num result">{won ? 'Sieg' : ''}</div>
@@ -115,7 +99,7 @@
 						{@const ready = slot === 0 ? match.ready_a : match.ready_b}
 						<div class="waiting" class:ready>{ready ? 'Bereit' : 'Noch nicht bereit'}</div>
 					{:else}
-						<div class="rest num">{rest}</div>
+						<div class="rest num"><Roll value={rest} /></div>
 					{/if}
 					{#if legFlash === slot}<div class="legbadge num">Leg gewonnen</div>{/if}
 					<div class="meta" class:hidden={!live && !finishedHold}>
@@ -135,7 +119,7 @@
 			{/each}
 		</div>
 		<footer class="muted">
-			<span>First to {match.legs_to_win}{#if !finishedHold} · Leg {ms.currentLeg + 1}{/if}</span>
+			<span>First to {match.legs_to_win}{#if !finishedHold}{" "}· Leg {ms.currentLeg + 1}{/if}</span>
 			<span class="scorer">Zähler: {match.scorer_id ? nameOf(players, match.scorer_id) : 'offen'}</span>
 		</footer>
 	{:else}
@@ -169,7 +153,6 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
 		overflow: hidden;
 		min-height: 15rem;
@@ -179,20 +162,18 @@
 			min-height: 0;
 		}
 	}
-	.board.live {
-		border-color: var(--line-strong);
-	}
 	header {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 0.25rem 0.75rem;
-		padding: 0.7rem 1rem;
-		background: var(--navy-800);
+		padding: 0.8rem 1.1rem 0.7rem;
 		font-size: 0.9rem;
 	}
 	.label {
-		font-weight: 700;
+		font-weight: 800;
+		font-stretch: 108%;
+		font-size: 1.08em;
 		white-space: nowrap;
 	}
 	.round {
@@ -208,33 +189,41 @@
 		font-weight: 600;
 	}
 	.players {
+		position: relative;
+		overflow: hidden;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		flex: 1;
+		background: var(--navy-800);
+	}
+	/* schräg geschnitten wie ein Feld der Dartscheibe */
+	.turn {
+		position: absolute;
+		inset-block: 0;
+		left: -10%;
+		width: 60%;
+		background: var(--blue-strong);
+		transform: skewX(-7deg);
+		transition: transform 0.55s var(--ease);
+	}
+	.turn.right {
+		transform: translateX(100%) skewX(-7deg);
+	}
+	.turn.gold {
+		background: var(--gold);
 	}
 	.player {
-		padding: 0.9rem 1rem 0.8rem;
-		border-left: 4px solid transparent;
+		position: relative;
 		min-width: 0;
+		padding: 1rem 1.1rem 0.9rem;
 	}
 	.player + .player {
-		border-left-color: transparent;
-		box-shadow: inset 1px 0 0 var(--line);
-	}
-	.player.active {
-		background: linear-gradient(180deg, rgba(59, 130, 240, 0.16), transparent 75%);
-		border-left-color: var(--blue);
-	}
-	.player + .player.active {
-		box-shadow: none;
+		padding-left: 1.5rem;
 	}
 	.name-row {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-	}
-	.player {
-		position: relative;
 	}
 	.player.legwon {
 		animation: legglow 2.6s ease-out;
@@ -257,7 +246,7 @@
 	}
 	@keyframes legglow {
 		0% {
-			box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 60px rgba(242, 193, 78, 0.5);
+			box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 60px rgba(255, 204, 77, 0.5);
 		}
 		100% {
 			box-shadow: inset 0 0 0 0 transparent;
@@ -275,10 +264,13 @@
 		}
 	}
 	.player.won {
-		background: linear-gradient(180deg, rgba(242, 193, 78, 0.22), transparent 80%);
+		--text: #1d1500;
+		--text-2: #4d3c05;
+		--muted: #4d3c05;
+		color: var(--text);
 	}
-	.player.won .name,
-	.player.won .result {
+	.player.won .legs {
+		background: #1d1500;
 		color: var(--gold);
 	}
 	.player.lost {
@@ -296,7 +288,7 @@
 		color: var(--muted);
 	}
 	.waiting.ready {
-		color: #6fe3a8;
+		color: #6be7a6;
 		font-weight: 600;
 	}
 	.large .waiting {
@@ -325,17 +317,20 @@
 		text-align: center;
 		padding: 0.1rem 0.35rem;
 		border-radius: var(--r-sm);
-		background: var(--navy-950);
+		background: rgba(5, 10, 21, 0.45);
 	}
 	.rest {
-		font-size: 4.2rem;
-		font-weight: 700;
-		line-height: 1;
-		margin: 0.35rem 0 0.25rem;
-		letter-spacing: -0.01em;
+		font-size: 5rem;
+		font-weight: 800;
+		line-height: 0.95;
+		margin: 0.5rem 0 0.35rem;
+		letter-spacing: -0.02em;
 	}
 	.player:not(.active) .rest {
-		color: var(--text-2);
+		color: var(--muted);
+	}
+	.player.won .rest {
+		color: var(--text);
 	}
 	.meta {
 		display: flex;
@@ -355,8 +350,8 @@
 		display: inline-block;
 		padding: 0.15rem 0.55rem;
 		border-radius: var(--r-sm);
-		background: rgba(34, 168, 101, 0.18);
-		color: #6fe3a8;
+		background: #0c5c37;
+		color: #d6ffe8;
 		font-weight: 600;
 		font-size: 1.05rem;
 	}
@@ -365,9 +360,8 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		flex-wrap: wrap;
-		padding: 0.45rem 1rem;
+		padding: 0.6rem 1.1rem 0.7rem;
 		font-size: 0.85rem;
-		border-top: 1px solid var(--line);
 	}
 	.idle {
 		flex: 1;
@@ -385,7 +379,7 @@
 	}
 
 	.large .rest {
-		font-size: 6.5rem;
+		font-size: 7.2rem;
 	}
 	.large .name {
 		font-size: 1.5rem;
@@ -405,10 +399,13 @@
 
 	@media (max-width: 480px) {
 		.rest {
-			font-size: 3.2rem;
+			font-size: 4.4rem;
 		}
 		.player {
-			padding: 0.75rem 0.7rem;
+			padding: 0.8rem 0.9rem;
+		}
+		.player + .player {
+			padding-left: 1.25rem;
 		}
 	}
 </style>

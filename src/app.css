@@ -1,35 +1,54 @@
 /*
  * SC Fornsbach × Milchhäusle
- * Grundton dunkles Marineblau, Akzente aus Wappenblau und Stern-Rot.
- * Zahlen (Restpunkte, Legs, Averages) in Barlow Condensed wie auf einer Anzeigetafel.
+ *
+ * Eine Regel trägt das ganze Design: Eine kräftige blaue Fläche heißt „hier passiert gerade was“
+ * (laufendes Spiel, Werfer, gewählter Filter). Alles andere sind ruhige Flächen ohne Rahmen.
+ * Rot ist nur der Live-Punkt, Gold nur der Sieger, Grün nur der Checkout.
+ *
+ * Schrift: Archivo in einer Datei, schmal für Zahlen, breit für Titel.
  */
 :root {
-	--navy-950: #050d1b;
-	--navy-900: #0a1a33;
-	--navy-850: #0d2141;
-	--navy-800: #11294f;
-	--navy-700: #18386a;
-	--navy-600: #22508f;
+	color-scheme: dark;
 
-	--blue: #3b82f0; /* Wappenblau, aufgehellt für dunklen Grund */
-	--blue-strong: #1a56c4; /* Wappenblau original */
-	--link: #7fb0ff; /* Linkfarbe, AA-Kontrast auf allen Navy-Flächen */
-	--red: #ec2330; /* Milchhäusle-Stern */
-	--green: #22a865; /* grünes Feld der Dartscheibe: Checkout */
-	--gold: #f2c14e; /* Sieger */
+	--navy-950: #050a15;
+	--navy-900: #0a1122; /* Grund */
+	--navy-850: #121c33; /* Fläche */
+	--navy-800: #1b2847; /* Fläche, angehoben */
+	--navy-700: #25365e;
+	--navy-600: #38508a;
 
-	--text: #f2f5fa;
-	--text-2: #c4d0e4;
-	--muted: #8ea3c4;
-	--line: rgba(142, 163, 196, 0.16);
-	--line-strong: rgba(142, 163, 196, 0.32);
+	--blue: #3670ff;
+	--blue-strong: #1b4fd6; /* Wappenblau als Farbfläche */
+	--blue-deep: #123799;
+	--link: #94b6ff;
+	--red: #ff3344; /* Milchhäusle-Stern */
+	--green: #22a865;
+	--gold: #ffcc4d;
 
-	--font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	--font-num: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+	--text: #f5f7fc;
+	--text-2: #bdc9e0;
+	--muted: #8b9bbb;
+	--line: rgba(148, 170, 214, 0.13);
+	--line-strong: rgba(148, 170, 214, 0.28);
 
-	--r-lg: 18px;
-	--r-md: 10px;
-	--r-sm: 6px;
+	--font: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-num: var(--font);
+	--w-num: 72%;
+	--w-title: 118%;
+
+	--r-lg: 20px;
+	--r-md: 12px;
+	--r-sm: 7px;
+	--ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Auf blauer Fläche: Nebentexte heller, Kästchen dunkler */
+.on-blue {
+	--muted: #bcd0ff;
+	--text-2: #dbe6ff;
+	--line: rgba(255, 255, 255, 0.18);
+	--line-strong: rgba(255, 255, 255, 0.36);
+	--link: #fff;
 }
 
 *,
@@ -50,8 +69,6 @@ body {
 
 body {
 	background: var(--navy-900);
-	background-image: radial-gradient(1400px 700px at 50% -20%, var(--navy-700) 0%, transparent 60%);
-	background-attachment: fixed;
 	color: var(--text);
 	font-family: var(--font);
 	font-size: 16px;
@@ -63,12 +80,23 @@ h1,
 h2,
 h3 {
 	margin: 0 0 0.5em;
-	line-height: 1.15;
-	font-weight: 700;
+	line-height: 1.12;
+	font-weight: 750;
+	font-stretch: 108%;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
 }
 
 h2 {
-	font-size: 1.35rem;
+	font-size: 1.3rem;
+}
+
+.page-title {
+	font-size: clamp(1.9rem, 7.5vw, 2.8rem);
+	font-weight: 850;
+	font-stretch: var(--w-title);
+	letter-spacing: -0.025em;
+	margin: 0.2rem 0 1rem;
 }
 
 h3 {
@@ -82,6 +110,7 @@ a {
 
 .num {
 	font-family: var(--font-num);
+	font-stretch: var(--w-num);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -91,9 +120,8 @@ a {
 
 .panel {
 	background: var(--navy-850);
-	border: 1px solid var(--line);
 	border-radius: var(--r-lg);
-	padding: 1.25rem;
+	padding: 1.4rem;
 }
 
 /* ---- Formulare & Buttons ---- */
@@ -113,11 +141,14 @@ textarea {
 	gap: 0.4em;
 	padding: 0.6em 1.1em;
 	border-radius: var(--r-md);
-	border: 1px solid var(--line-strong);
+	border: 1px solid transparent;
 	background: var(--navy-800);
 	color: var(--text);
-	font-weight: 600;
+	font-weight: 650;
 	cursor: pointer;
+	transition:
+		background 0.15s,
+		transform 0.12s;
 	text-decoration: none;
 	touch-action: manipulation;
 	-webkit-tap-highlight-color: transparent;
@@ -127,6 +158,10 @@ textarea {
 	background: var(--navy-700);
 }
 
+.btn:active:not(:disabled) {
+	transform: scale(0.97);
+}
+
 .btn:disabled {
 	opacity: 0.45;
 	cursor: not-allowed;
@@ -134,21 +169,20 @@ textarea {
 
 .btn.primary {
 	background: var(--blue-strong);
-	border-color: var(--blue);
 }
 
 .btn.primary:hover:not(:disabled) {
-	background: #2463d8;
+	background: #2b61ee;
 }
 
 .btn.danger {
 	background: transparent;
-	border-color: rgba(236, 35, 48, 0.55);
+	border-color: rgba(255, 51, 68, 0.55);
 	color: #ff8a91;
 }
 
 .btn.danger:hover:not(:disabled) {
-	background: rgba(236, 35, 48, 0.15);
+	background: rgba(255, 51, 68, 0.15);
 }
 
 .btn.small {
@@ -160,6 +194,8 @@ input[type='text'],
 input[type='email'],
 input[type='password'],
 input[type='number'],
+input[type='date'],
+input[type='time'],
 select,
 textarea {
 	width: 100%;
@@ -168,6 +204,7 @@ textarea {
 	border: 1px solid var(--line-strong);
 	background: var(--navy-950);
 	color: var(--text);
+	min-height: 2.75rem;
 }
 
 textarea {
@@ -219,7 +256,7 @@ table.data th {
 	color: var(--muted);
 	font-size: 0.85rem;
 	padding: 0.45rem 0.5rem;
-	border-bottom: 1px solid var(--line-strong);
+	border-bottom: 1px solid var(--line);
 }
 
 table.data td {
@@ -231,26 +268,70 @@ table.data td.n,
 table.data th.n {
 	text-align: right;
 	font-family: var(--font-num);
+	font-stretch: var(--w-num);
 	font-variant-numeric: tabular-nums;
-	font-size: 1.05rem;
+	font-size: 1.08rem;
 }
 
 .live-dot {
+	position: relative;
 	display: inline-block;
+	flex: none;
 	width: 0.55em;
 	height: 0.55em;
 	border-radius: 50%;
 	background: var(--red);
-	box-shadow: 0 0 0 0 rgba(236, 35, 48, 0.6);
-	animation: pulse 1.8s infinite;
+}
+.live-dot::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: var(--red);
+	animation: pulse 2s var(--ease) infinite;
+}
+.on-blue .live-dot {
+	box-shadow: 0 0 0 0.13em #fff;
 }
 
 @keyframes pulse {
-	70% {
-		box-shadow: 0 0 0 8px rgba(236, 35, 48, 0);
+	from {
+		opacity: 0.7;
 	}
-	100% {
-		box-shadow: 0 0 0 0 rgba(236, 35, 48, 0);
+	80%,
+	to {
+		transform: scale(3);
+		opacity: 0;
+	}
+}
+
+/* ---- Seitenwechsel ---- */
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateX(calc(var(--dir, 1) * 28px));
+	}
+}
+@keyframes page-out {
+	to {
+		opacity: 0;
+	}
+}
+::view-transition-old(page) {
+	animation: page-out 0.1s linear both;
+}
+::view-transition-new(page) {
+	animation: page-in 0.32s var(--ease) both;
+}
+::view-transition-group(tab-pill) {
+	animation-duration: 0.32s;
+	animation-timing-function: var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
 	}
 }
 

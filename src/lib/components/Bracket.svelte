@@ -36,11 +36,13 @@
 			<div class="matches">
 				{#each defs.filter((d) => d.round === round || (round === 'F' && d.round === 'P3')).sort((x, y) => (x.round === 'P3' ? 1 : 0) - (y.round === 'P3' ? 1 : 0)) as d (d.id)}
 					{@const m = byId.get(d.id)}
+					<div class="cell" class:p3cell={d.round === 'P3'} class:lit={m?.status === 'finished'}>
 					<svelte:element
 						this={m && !compact ? 'a' : 'div'}
 						href={m && !compact ? `/spiel/${m.id}` : undefined}
 						class="match"
 						class:p3={d.round === 'P3'}
+						class:on-blue={m?.status === 'live'}
 						class:live={m?.status === 'live'}
 						class:done={m?.status === 'finished'}
 					>
@@ -54,9 +56,10 @@
 						{/each}
 						<div class="info muted">
 							{#if m?.status === 'live'}<span class="live-dot"></span> Scheibe {m.board}{:else}
-								First to {m?.legs_to_win ?? d.legsToWin}{#if m?.board} · Scheibe {m.board}{/if}{/if}
+								First to {m?.legs_to_win ?? d.legsToWin}{#if m?.board}{" "}· Scheibe {m.board}{/if}{/if}
 						</div>
 					</svelte:element>
+					</div>
 				{/each}
 			</div>
 		</div>
@@ -65,104 +68,143 @@
 
 <style>
 	.bracket {
+		--gap: 2rem;
+		--l: var(--navy-600);
 		display: grid;
-		grid-template-columns: repeat(var(--cols, 4), minmax(12.5rem, 1fr));
-		gap: 1rem;
+		grid-template-columns: repeat(var(--cols, 4), minmax(11.5rem, 1fr));
+		gap: var(--gap);
 		overflow-x: auto;
-		padding-bottom: 0.5rem;
 	}
 	.round {
 		display: flex;
 		flex-direction: column;
 	}
 	h3 {
-		font-size: 1rem;
-		color: var(--text-2);
+		font-size: 1.05rem;
 	}
 	.matches {
+		position: relative;
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		justify-content: space-around;
-		gap: 0.6rem;
+	}
+	.r-F .matches {
+		min-height: 19rem;
+	}
+	/* Zellen gleich hoch: So liegt jedes Spiel genau mittig zwischen seinen beiden Vorgängern */
+	.cell {
+		position: relative;
+		flex: 1;
+		display: grid;
+		align-content: center;
+		padding: 0.3rem 0;
+	}
+	.round:not(:last-child) .cell::after,
+	.round:not(:first-child) .cell:not(.p3cell)::before {
+		content: '';
+		position: absolute;
+		width: calc(var(--gap) / 2);
+		border: 0 solid var(--l);
+	}
+	.round:not(:last-child) .cell::after {
+		left: 100%;
+		height: 50%;
+		border-right-width: 2px;
+	}
+	.round:not(:last-child) .cell:nth-child(odd)::after {
+		top: 50%;
+		border-top-width: 2px;
+		border-top-right-radius: 10px;
+	}
+	.round:not(:last-child) .cell:nth-child(even)::after {
+		bottom: 50%;
+		border-bottom-width: 2px;
+		border-bottom-right-radius: 10px;
+	}
+	.round:not(:first-child) .cell:not(.p3cell)::before {
+		right: 100%;
+		top: 50%;
+		border-top-width: 2px;
+	}
+	.p3cell {
+		position: absolute;
+		inset: auto 0 0;
 	}
 	.match {
+		position: relative;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-md);
-		overflow: hidden;
+		padding: 0.35rem 0;
 		display: block;
 		color: var(--text);
 		text-decoration: none;
 	}
-	a.match:hover {
+	a.match:not(.live):hover {
 		background: var(--navy-800);
 	}
 	.match.live {
-		border-color: var(--red);
+		background: var(--blue-strong);
 	}
 	.line {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		padding: 0.4rem 0.6rem;
-	}
-	.line + .line {
-		border-top: 1px solid var(--line);
+		padding: 0.22rem 0.8rem;
 	}
 	.name {
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+		font-weight: 550;
+	}
+	.done .name,
+	.done .legs {
+		color: var(--muted);
 	}
 	.line.empty .name {
 		color: var(--muted);
 		font-size: 0.9rem;
 	}
-	.line.won .name {
-		font-weight: 700;
-		color: var(--gold);
+	.line.won .name,
+	.line.won .legs {
+		font-weight: 750;
+		color: var(--text);
 	}
 	.legs {
-		font-size: 1.15rem;
+		font-size: 1.2rem;
 		font-weight: 700;
 	}
 	.info {
-		font-size: 0.78rem;
-		padding: 0.2rem 0.6rem 0.35rem;
+		font-size: 0.8rem;
+		padding: 0.1rem 0.8rem 0.2rem;
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.45rem;
 	}
-	.compact {
-		gap: 0.75rem;
+	.tag {
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--text-2);
+		padding: 0.15rem 0.8rem 0;
+	}
+	.r-F .cell:not(.p3cell) .match {
+		box-shadow: 0 0 0 2px var(--gold);
+		margin: 2px;
 	}
 	.compact h3 {
-		margin-bottom: 0.3rem;
+		margin-bottom: 0.2rem;
 	}
-	.compact .matches {
-		gap: 0.35rem;
+	.compact .cell {
+		padding: 0.18rem 0;
+	}
+	.compact .match {
+		padding: 0.2rem 0;
 	}
 	.compact .line {
-		padding: 0.18rem 0.6rem;
+		padding: 0.08rem 0.8rem;
 	}
 	.compact .info {
 		display: none;
-	}
-	.compact .match.live .info {
-		display: flex;
-	}
-	.tag {
-		font-size: 0.75rem;
-		font-weight: 600;
-		color: var(--text-2);
-		padding: 0.3rem 0.6rem 0;
-	}
-	.r-F .match.p3 {
-		border-color: var(--line-strong);
-	}
-	.r-F .match {
-		border-color: rgba(242, 193, 78, 0.45);
 	}
 </style>

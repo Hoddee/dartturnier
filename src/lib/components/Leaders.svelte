@@ -15,7 +15,7 @@
 		{ title: 'Höchstes Finish', items: L.highestFinish, fmt: (v: number) => String(v) },
 		{ title: 'Bester Average', items: L.bestAverage, fmt: formatAverage },
 		{ title: 'Meiste 180er', items: L.most180, fmt: (v: number) => String(v) },
-		{ title: 'Kürzestes Leg', items: L.bestLeg, fmt: (v: number) => `${v} Darts` }
+		{ title: 'Kürzestes Leg (Darts)', items: L.bestLeg, fmt: (v: number) => String(v) }
 	] satisfies { title: string; items: LeaderEntry[]; fmt: (v: number) => string }[]);
 </script>
 
@@ -47,9 +47,8 @@
 	}
 	section {
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
-		padding: 1rem;
+		padding: 1.2rem;
 	}
 	h3 {
 		color: var(--text-2);
@@ -84,14 +83,22 @@
 		font-size: 1.2rem;
 		font-weight: 600;
 	}
+	/* Bestwert groß, Name darunter: so wird kein Name abgeschnitten */
+	li.first {
+		flex-direction: column-reverse;
+		align-items: flex-start;
+		gap: 0.15rem;
+		padding-bottom: 0.6rem;
+	}
 	li.first a {
+		max-width: 100%;
 		font-weight: 700;
+		font-size: 1.1rem;
 	}
 	li.first .num {
-		font-size: 2rem;
-		font-weight: 700;
-		color: var(--gold);
-		line-height: 1.1;
+		font-size: 3rem;
+		font-weight: 800;
+		line-height: 1;
 	}
 	p {
 		margin: 0;

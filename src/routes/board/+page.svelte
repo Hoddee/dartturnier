@@ -93,6 +93,10 @@
 		text-align: center;
 	}
 	h1 {
+		font-size: 2.4rem;
+		font-weight: 850;
+		font-stretch: var(--w-title);
+		letter-spacing: -0.025em;
 		margin-top: 1.5rem;
 	}
 	form {
@@ -116,16 +120,15 @@
 	}
 	.pick {
 		height: 5.5rem;
-		font-size: 3rem;
-		font-weight: 700;
+		font-size: 3.4rem;
+		font-weight: 850;
 		border-radius: var(--r-lg);
-		border: 2px solid var(--line-strong);
+		border: 0;
 		background: var(--navy-850);
 		color: var(--text);
 		cursor: pointer;
 	}
 	.pick.on {
-		border-color: var(--blue);
 		background: var(--blue-strong);
 	}
 	.go {

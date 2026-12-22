@@ -268,6 +268,6 @@
 		min-width: 14rem;
 	}
 	.danger-zone {
-		border-color: rgba(236, 35, 48, 0.35);
+		border-color: rgba(255, 51, 68, 0.35);
 	}
 </style>

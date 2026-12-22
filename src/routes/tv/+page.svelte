@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import BoardArt from '$lib/components/BoardArt.svelte';
+	import SlideDots from '$lib/components/SlideDots.svelte';
+	import BoardStrip from '$lib/components/BoardStrip.svelte';
 	import BoardLive from '$lib/components/BoardLive.svelte';
 	import Bracket from '$lib/components/Bracket.svelte';
 	import Leaders from '$lib/components/Leaders.svelte';
@@ -11,6 +14,7 @@
 	import UpNext from '$lib/components/UpNext.svelte';
 	import { upcomingForBoard } from '$lib/logic/derive';
 	import { keepAwake } from '$lib/wakelock';
+	import { holds } from '$lib/data/holds.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import { BOARD_COUNT } from '$lib/logic/plans';
 	import { currentMatchForBoard } from '$lib/logic/derive';
@@ -26,11 +30,11 @@
 	const champion = $derived(store.data.matches.some((m) => m.id === 'F-1' && m.status === 'finished' && m.winner_id));
 
 	const current = $derived(boards.map((b) => ({ board: b, match: currentMatchForBoard(store.data.matches, b) })));
-	const liveBoards = $derived(current.filter((c) => c.match?.status === 'live').map((c) => c.board));
+	const liveBoards = $derived(current.filter((c) => c.match?.status === 'live' || holds.byBoard[c.board]).map((c) => c.board));
 
 	/**
 	 * Bühne je nach Turnierphase:
-	 * - normal: alle vier Scheiben + wechselnde Tabellen, dazwischen Live-Fokus
+	 * - normal: alle vier Scheiben als Leiste + wechselnde Tabellen, dazwischen Live-Fokus
 	 * - semi: Halbfinale / Spiel um Platz 3 – nur die Scheiben mit Spiel, groß
 	 * - final: das Finale riesig in der Mitte
 	 */
@@ -55,7 +59,7 @@
 			: groupCount
 				? { key: 'groups', title: 'Gruppenphase', groups: [...Array(groupCount).keys()] }
 				: null;
-		const stats: Slide = { key: 'stats', title: 'Turnier-Bestwerte' };
+		const stats: Slide = { key: 'stats', title: 'Bestwerte' };
 		const focus: Slide = { key: 'focus', title: 'Live' };
 		if (stage === 'final') return [stats];
 		if (stage === 'semi') return [{ key: 'ko', title: 'Weg ins Finale' }, stats];
@@ -81,10 +85,12 @@
 	const focusMode = $derived(stage === 'normal' && !!slide?.key.startsWith('focus') && liveBoards.length > 0);
 	const focusZoom = $derived([2.1, 1.55, 1.3, 1.3][Math.min(liveBoards.length, 4) - 1] ?? 1);
 
+	const slideMs = $derived(DURATION[(slide?.key ?? '').replace(/\d+$/, '')] ?? 15000);
+	const played = $derived(store.data.matches.filter((m) => m.status === 'finished').length);
+	const running = $derived(store.data.matches.filter((m) => m.status === 'live').length);
+
 	$effect(() => {
-		const key = slide?.key ?? '';
-		const ms = DURATION[key.replace(/\d+$/, '')] ?? 15000;
-		const t = setTimeout(() => (index = (index + 1) % Math.max(1, slides.length)), ms);
+		const t = setTimeout(() => (index = (index + 1) % Math.max(1, slides.length)), slideMs);
 		return () => clearTimeout(t);
 	});
 
@@ -116,10 +122,12 @@
 
 <main class="viewport">
 <div class="tv" style="transform: translate(-50%, -50%) scale({scale})">
+	<div class="art" aria-hidden="true"><BoardArt total={store.data.matches.length} done={played} live={running} /></div>
 	<StatusBar />
 	<header>
 		<Logos size={4} />
 		<h1>{store.data.settings.name}</h1>
+		{#if store.data.matches.length}<span class="count num">{played} / {store.data.matches.length} Spiele</span>{/if}
 		<div class="right">
 			<a class="btn small fs" href="/">Zurück</a>
 			<button class="btn small fs" onclick={fullscreen}>Vollbild</button>
@@ -149,23 +157,17 @@
 			{/each}
 		</section>
 	{:else}
-		<section class="boards">
-			{#each boards as b (b)}
-				<div class="zoom" style="zoom: 1.12"><BoardLive board={b} large /></div>
-			{/each}
-		</section>
+		<BoardStrip />
 	{/if}
 
-	{#if champion}
-		<!-- Siegerehrung braucht keine Rotation -->
+	{#if champion || stage === 'final'}
+		<!-- Finale und Siegerehrung haben die Bühne für sich -->
 	{:else if !focusMode}
-		<section class="rotator" class:small={stage !== 'normal'}>
+		<section class="rotator">
 			{#if slide}
 				<div class="slide-head">
 					<h2>{slide.title}</h2>
-					<div class="dots" aria-hidden="true">
-						{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
-					</div>
+					{#key index}<SlideDots count={slides.length} index={index % slides.length} ms={slideMs} />{/key}
 				</div>
 				{#key slide.key}
 					<div class="slide" bind:clientHeight={availH}>
@@ -177,7 +179,7 @@
 								{/each}
 							</div>
 						{:else if slide.key === 'next'}
-							<div class="next-big"><UpNext /></div>
+							<div class="next-big"><UpNext perBoard={3} stacked /></div>
 						{:else if slide.key === 'ko'}
 							{#if stage === 'semi'}
 								<div class="mini-bracket"><Bracket compact rounds={['SF', 'F']} /></div>
@@ -194,7 +196,7 @@
 		</section>
 	{:else}
 		<div class="focus-dots" aria-hidden="true">
-			{#each slides as s, i (s.key)}<span class:on={i === index % slides.length}></span>{/each}
+			{#key index}<SlideDots count={slides.length} index={index % slides.length} ms={slideMs} />{/key}
 		</div>
 	{/if}
 </div>
@@ -218,59 +220,58 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
-		padding: 0 1.5rem 1rem;
+		padding: 0 2rem 1.4rem;
 		font-size: 1.1rem;
 	}
 	/* Logos links, Titel mittig, Uhr rechts */
 	header {
-		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		position: relative;
+		display: flex;
 		align-items: center;
 		gap: 1.5rem;
-		padding-top: 0.75rem;
+		padding-top: 1.1rem;
 	}
 	.right {
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		justify-self: end;
+		margin-left: auto;
 	}
 	h1 {
 		margin: 0;
-		font-size: 2.4rem;
-		text-align: center;
+		font-size: 2.7rem;
+		font-weight: 880;
+		font-stretch: var(--w-title);
+		letter-spacing: -0.03em;
 	}
-	.clock {
-		font-size: 2.4rem;
+	.count {
+		font-size: 1.7rem;
 		font-weight: 600;
 		color: var(--text-2);
 	}
+	/* Motiv: große Scheibe, unten rechts angeschnitten. Steht still, damit der Fernseher nichts rechnen muss. */
+	.art {
+		position: absolute;
+		width: 1500px;
+		height: 1500px;
+		right: -520px;
+		top: -330px;
+		color: #2c4fae;
+		opacity: 0.26;
+	}
+	.focus,
+	.semi,
+	.final,
+	.rotator {
+		position: relative;
+	}
+	.clock {
+		font-size: 3.2rem;
+		line-height: 1;
+		font-weight: 750;
+	}
 	:global(:fullscreen) .fs {
 		display: none;
-	}
-	/* Vier Scheiben als 2 × 2: volle Namen, größere Restwerte */
-	.boards {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.9rem 1.25rem;
-	}
-	.boards :global(.board .rest) {
-		font-size: 5rem;
-		line-height: 1;
-	}
-	.boards :global(.board .waiting) {
-		margin: 0.4rem 0 0.2rem;
-	}
-	.boards :global(.board footer) {
-		padding-top: 0.25rem;
-		padding-bottom: 0.25rem;
-	}
-	.boards :global(.board .player) {
-		padding-top: 0.6rem;
-		padding-bottom: 0.6rem;
-	}
-	.boards :global(.board) {
-		min-height: 0;
 	}
 	/* Live-Fokus: nur laufende Spiele, so groß wie möglich */
 	.focus,
@@ -280,7 +281,7 @@
 		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		gap: 1.25rem;
 		align-content: center;
-		animation: fade 0.6s ease;
+		animation: swap 0.7s var(--ease);
 	}
 	/* 3–4 Live-Spiele: 2 × 2, ein einzelnes drittes Spiel mittig */
 	.focus.two-rows {
@@ -299,7 +300,8 @@
 		justify-content: center;
 	}
 	.mini-bracket {
-		max-width: 1100px;
+		max-width: 1300px;
+		zoom: 1.25;
 		margin: 0 auto;
 	}
 	.final {
@@ -315,12 +317,12 @@
 	}
 	.final-title span {
 		display: inline-block;
-		font-size: 2.6rem;
-		font-weight: 800;
-		letter-spacing: 0.25em;
-		text-transform: uppercase;
+		font-size: 6rem;
+		line-height: 1;
+		font-weight: 900;
+		font-stretch: 125%;
+		letter-spacing: -0.04em;
 		color: var(--gold);
-		text-shadow: 0 0 30px rgba(242, 193, 78, 0.35);
 	}
 	.zoom {
 		min-width: 0;
@@ -334,19 +336,7 @@
 	.focus-dots {
 		display: flex;
 		justify-content: center;
-		gap: 0.4rem;
-	}
-	.focus-dots span {
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--navy-700);
-	}
-	.focus-dots span.on {
-		background: var(--blue);
-	}
-	.rotator.small {
-		flex: 0 0 auto;
+		padding-bottom: 0.2rem;
 	}
 	.rotator {
 		flex: 1;
@@ -366,55 +356,45 @@
 	}
 	/* Bestwerte füllen die Fläche statt oben zu kleben */
 	.stats-big {
-		zoom: 1.35;
+		zoom: 1.45;
+	}
+	/* feste Spalten: sonst schaukeln sich Umbruch und Einpassen gegenseitig auf */
+	.stats-big :global(.leaders) {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 	.next-big {
-		zoom: 1.2;
+		zoom: 1.6;
 	}
 	.slide-head {
-		display: grid;
-		grid-template-columns: 1fr auto 1fr;
-		align-items: center;
-	}
-	.slide-head h2 {
-		grid-column: 2;
-		text-align: center;
-	}
-	.dots {
-		justify-self: end;
-	}
-	.slide-head h2 {
-		font-size: 1.4rem;
-		margin: 0 0 0.4rem;
-	}
-	.dots {
 		display: flex;
-		gap: 0.4rem;
+		align-items: center;
+		justify-content: space-between;
+		margin: 0.4rem 0 0.7rem;
 	}
-	.dots span {
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--navy-700);
-	}
-	.dots span.on {
-		background: var(--blue);
+	.slide-head h2 {
+		margin: 0;
+		font-size: 2rem;
+		font-weight: 850;
+		font-stretch: var(--w-title);
+		letter-spacing: -0.025em;
 	}
 	.slide {
-		animation: fade 0.6s ease;
+		animation: swap 0.7s var(--ease);
 	}
-	@keyframes fade {
+	@keyframes swap {
 		from {
 			opacity: 0;
+			transform: translateX(60px);
 		}
 	}
 	.groups {
+		zoom: 1.12;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 1rem;
 	}
 	.groups :global(table.data) {
-		font-size: 1.05rem;
+		font-size: 1.35rem;
 	}
 	/* 8 Gruppen in zwei Reihen: etwas enger, damit alles auf einen Bildschirm passt */
 	.groups :global(table.data td),

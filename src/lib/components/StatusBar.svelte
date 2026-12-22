@@ -45,15 +45,15 @@
 	}
 	.demo {
 		gap: 0.25rem 1rem;
-		background: rgba(242, 193, 78, 0.14);
+		background: rgba(255, 204, 77, 0.14);
 		color: var(--gold);
 	}
 	.error {
-		background: rgba(236, 35, 48, 0.18);
+		background: rgba(255, 51, 68, 0.18);
 		color: #ffb3b8;
 	}
 	.warn {
-		background: rgba(242, 193, 78, 0.14);
+		background: rgba(255, 204, 77, 0.14);
 		color: var(--gold);
 	}
 </style>

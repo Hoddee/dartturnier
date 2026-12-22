@@ -191,7 +191,7 @@
 		color: var(--muted);
 	}
 	.count.full {
-		color: #6fe3a8;
+		color: #6be7a6;
 	}
 	.list {
 		display: grid;
@@ -209,7 +209,6 @@
 		padding: 0.5rem;
 		border-radius: var(--r-md);
 		background: var(--navy-900);
-		border: 1px solid var(--line);
 	}
 	.photo {
 		margin: 0;

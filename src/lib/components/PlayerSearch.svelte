@@ -23,11 +23,11 @@
 	function status(id: string): { text: string; live: boolean } {
 		const mine = store.data.matches.filter((m) => m.player_a === id || m.player_b === id);
 		const live = mine.find((m) => m.status === 'live');
-		if (live) return { text: `spielt gerade auf Scheibe ${live.board}`, live: true };
+		if (live) return { text: `spielt auf Scheibe ${live.board}`, live: true };
 		const next = mine
 			.filter((m) => m.status === 'scheduled')
 			.sort((a, b) => (startOf(a)?.getTime() ?? 0) - (startOf(b)?.getTime() ?? 0))[0];
-		if (next) return { text: `nächstes Spiel ${formatTime(startOf(next))} Uhr, Scheibe ${next.board}`, live: false };
+		if (next) return { text: `${formatTime(startOf(next))} Uhr, Scheibe ${next.board}`, live: false };
 		return { text: '', live: false };
 	}
 </script>
@@ -86,9 +86,9 @@
 		padding: 0 1rem 0 3rem;
 		/* mind. 16px, sonst zoomt iOS beim Antippen hinein */
 		font-size: 1.1rem;
-		border-radius: 14px;
-		border: 1px solid var(--line-strong);
-		background: var(--navy-950);
+		border-radius: 16px;
+		border: 0;
+		background: var(--navy-850);
 		color: var(--text);
 		appearance: none;
 	}
@@ -100,8 +100,7 @@
 		margin: 0.6rem 0 0;
 		padding: 0;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
-		border-radius: 14px;
+		border-radius: 16px;
 		overflow: hidden;
 	}
 	li + li {
@@ -126,6 +125,9 @@
 		line-height: 1.3;
 	}
 	.sub {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		font-size: 0.88rem;
 		color: var(--text-2);
 	}

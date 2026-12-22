@@ -19,7 +19,7 @@
 
 <section class="group" class:compact>
 	<h3>
-		Gruppe {standings.group.id}
+		<span class="gl"><span>Gruppe</span> {standings.group.id}</span>
 		{#if standings.complete}<span class="done muted">abgeschlossen</span>{/if}
 	</h3>
 	<table class="data">
@@ -36,7 +36,7 @@
 		<tbody>
 			{#each standings.rows as r (r.playerId)}
 				<tr class:q={r.rank <= ADVANCE_PER_GROUP} class:tie={standings.complete && r.tieKey !== null}>
-					<td class="n">{r.rank}</td>
+					<td class="n"><span class="rk">{r.rank}</span></td>
 					<td class="pl">
 						<a href="/spieler/{r.playerId}">{nameOf(players, r.playerId)}</a>
 						{#if liveIds.has(r.playerId)}<span class="live-dot" title="spielt gerade"></span>{/if}
@@ -57,9 +57,8 @@
 <style>
 	.group {
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
-		padding: 1rem 1rem 0.5rem;
+		padding: 1.1rem 1.1rem 0.6rem;
 	}
 	h3 {
 		display: flex;
@@ -71,8 +70,33 @@
 		font-size: 0.85rem;
 		font-weight: 500;
 	}
-	tr.q td:first-child {
-		box-shadow: inset 3px 0 0 var(--blue);
+	.gl {
+		font-size: 1.5rem;
+		font-weight: 850;
+		font-stretch: var(--w-title);
+	}
+	.gl span {
+		font-size: 1.05rem;
+		font-weight: 650;
+		font-stretch: 100%;
+		color: var(--text-2);
+	}
+	.rk {
+		display: inline-grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		border-radius: 50%;
+		color: var(--muted);
+	}
+	tr.q .rk {
+		background: var(--blue-strong);
+		color: #fff;
+		font-weight: 700;
+	}
+	table td:first-child,
+	table th:first-child {
+		padding-left: 0;
 	}
 	tr.q .pl a {
 		font-weight: 600;
@@ -91,7 +115,8 @@
 		vertical-align: middle;
 	}
 	.strong {
-		font-weight: 700;
+		font-weight: 800;
+		font-size: 1.25rem !important;
 	}
 	tr.tie td {
 		color: var(--gold);
@@ -104,10 +129,18 @@
 	tbody tr:last-child td {
 		border-bottom: none;
 	}
+	.compact .pl {
+		width: 100%;
+		max-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	.compact .pl a {
+		display: inline;
 		padding: 0;
 	}
 	.compact table.data td {
-		padding: 0.35rem 0.4rem;
+		padding: 0.3rem 0.4rem;
 	}
 </style>

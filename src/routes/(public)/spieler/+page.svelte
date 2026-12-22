@@ -3,7 +3,7 @@
 	import { store } from '$lib/data/store.svelte';
 </script>
 
-<h2>Spieler</h2>
+<h2 class="page-title">Spieler</h2>
 {#if store.data.players.length === 0}
 	<p class="muted">Es sind noch keine Spieler eingetragen.</p>
 {:else}

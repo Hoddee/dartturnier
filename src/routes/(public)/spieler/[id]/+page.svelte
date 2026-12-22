@@ -102,7 +102,12 @@
 		margin-bottom: 1.25rem;
 	}
 	.head h2 {
-		font-size: 1.7rem;
+		font-size: clamp(1.7rem, 7.5vw, 2.8rem);
+		font-weight: 850;
+		font-stretch: 112%;
+		letter-spacing: -0.025em;
+		line-height: 1.02;
+		overflow-wrap: anywhere;
 		margin-bottom: 0.15rem;
 	}
 	.head p {
@@ -117,16 +122,16 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
-		border-radius: var(--r-md);
-		padding: 0.8rem 1rem;
+		border-radius: 16px;
+		padding: 0.9rem 1rem;
 	}
 	.tile:first-child {
-		border-color: var(--blue);
+		background: var(--blue-strong);
+		--muted: #dbe6ff;
 	}
 	.v {
-		font-size: 2.2rem;
-		font-weight: 700;
+		font-size: 2.6rem;
+		font-weight: 800;
 		line-height: 1.1;
 	}
 	.l {

@@ -217,7 +217,7 @@
 	.k-180 {
 		--a1: #ec2330;
 		--a2: #ffd76a;
-		--glow: rgba(236, 35, 48, 0.55);
+		--glow: rgba(255, 51, 68, 0.55);
 		--fill: linear-gradient(180deg, #fff6d8 8%, #ffd76a 40%, #ff7a3c 62%, #d3131f 92%);
 	}
 	.k-finish {
@@ -423,7 +423,7 @@
 		margin-top: calc(1.6 * var(--u));
 		padding: calc(1 * var(--u)) calc(3.2 * var(--u)) calc(1 * var(--u)) calc(1.2 * var(--u));
 		border-radius: 99em;
-		background: rgba(5, 13, 27, 0.82);
+		background: rgba(5, 10, 21, 0.82);
 		border: calc(0.2 * var(--u)) solid var(--a2);
 		animation: bar-in 0.6s 0.45s cubic-bezier(0.15, 1, 0.3, 1) backwards;
 	}

@@ -22,7 +22,7 @@
 	);
 </script>
 
-<h2>KO-Runde</h2>
+<h2 class="page-title">KO-Runde</h2>
 {#if ko.length === 0}
 	<p class="muted">Der Turnierbaum erscheint hier, sobald der Spielplan erstellt ist.</p>
 {:else}

@@ -64,6 +64,7 @@
 	text {
 		fill: #dfe6ef;
 		font-family: var(--font-num);
+		font-stretch: var(--w-num);
 		font-size: 25px;
 		font-weight: 700;
 		text-anchor: middle;

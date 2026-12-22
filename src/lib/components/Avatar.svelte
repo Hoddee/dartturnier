@@ -42,11 +42,10 @@
 		border-radius: 50%;
 		overflow: hidden;
 		flex-shrink: 0;
-		background: linear-gradient(135deg, var(--navy-700), var(--navy-800));
-		border: 1px solid var(--line-strong);
+		background: var(--navy-700);
 	}
 	.ring {
-		border: 3px solid var(--blue);
+		box-shadow: 0 0 0 3px #fff;
 	}
 	img {
 		width: 100%;
@@ -54,8 +53,9 @@
 		object-fit: cover;
 	}
 	.init {
-		font-weight: 700;
+		font-weight: 750;
+		font-stretch: 90%;
 		font-size: calc(var(--s) * 0.38);
-		color: var(--text-2);
+		color: #dbe6ff;
 	}
 </style>

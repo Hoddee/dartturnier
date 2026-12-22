@@ -41,7 +41,7 @@
 	];
 </script>
 
-<h2>Turnier-Bestwerte</h2>
+<h2 class="page-title">Bestwerte</h2>
 <Leaders />
 
 <h2 class="all">Alle Spieler</h2>
@@ -81,7 +81,6 @@
 	.scroll {
 		overflow-x: auto;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
 		padding: 0.5rem 1rem;
 	}

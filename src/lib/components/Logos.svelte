@@ -23,7 +23,6 @@
 	.scf {
 		height: var(--s);
 		width: auto;
-		filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 	}
 	.x {
 		color: var(--muted);
@@ -38,7 +37,6 @@
 		padding: calc(var(--s) * 0.12);
 		background: #fff;
 		border-radius: 50%;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 	}
 	.star img {
 		max-width: 100%;

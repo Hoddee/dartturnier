@@ -48,7 +48,7 @@
 		justify-content: center;
 		padding: 0 1rem;
 		border-radius: 99px;
-		border: 1px solid var(--line-strong);
+		border: 0;
 		background: var(--navy-850);
 		color: var(--text-2);
 		font-weight: 600;
@@ -56,10 +56,12 @@
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
+		transition:
+			background 0.2s,
+			color 0.2s;
 	}
 	button[aria-pressed='true'] {
-		background: var(--blue-strong);
-		border-color: var(--blue);
-		color: #fff;
+		background: var(--text);
+		color: var(--navy-900);
 	}
 </style>

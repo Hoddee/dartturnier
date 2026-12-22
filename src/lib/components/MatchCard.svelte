@@ -2,6 +2,7 @@
 	/** Ein Spiel als antippbare Karte. Führt immer zur Detailseite des Spiels. */
 	import { store } from '$lib/data/store.svelte';
 	import { beforeText, formatTime, matchesBefore, matchState, plannedStart, roundLabel, slotName } from '$lib/logic/derive';
+	import Roll from './Roll.svelte';
 	import type { MatchRow } from '$lib/db-types';
 
 	interface Props {
@@ -18,7 +19,7 @@
 	const queue = $derived(showQueue && m.player_a && m.player_b ? beforeText(matchesBefore(m, store.data.matches)) : '');
 </script>
 
-<a class="mc {m.status}" href="/spiel/{m.id}">
+<a class="mc {m.status}" class:on-blue={m.status === 'live'} href="/spiel/{m.id}">
 	<span class="top">
 		<span class="round">{roundLabel(m)}</span>
 		{#if m.board}<span class="board">Scheibe {m.board}</span>{/if}
@@ -39,7 +40,7 @@
 			class:tbd={!pid}
 		>
 			<span class="name">{slotName(m, s, store.view.players, store.view.placeholders)}</span>
-			{#if ms}<span class="rest num">{ms.remaining[s]}</span>{/if}
+			{#if ms}<span class="rest num"><Roll value={ms.remaining[s]} /></span>{/if}
 			{#if m.status !== 'scheduled'}<span class="legs num">{s === 0 ? m.legs_a : m.legs_b}</span>{/if}
 		</span>
 	{/each}
@@ -50,10 +51,9 @@
 	.mc {
 		display: grid;
 		gap: 0.15rem;
-		padding: 0.7rem 0.9rem 0.75rem;
+		padding: 0.8rem 1rem 0.85rem;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
-		border-radius: 14px;
+		border-radius: 16px;
 		color: var(--text);
 		text-decoration: none;
 		touch-action: manipulation;
@@ -64,17 +64,15 @@
 		min-width: 0;
 	}
 	.mc:active {
-		transform: scale(0.985);
-		background: var(--navy-800);
+		transform: scale(0.975);
 	}
 	@media (hover: hover) {
-		.mc:hover {
+		.mc:not(.live):hover {
 			background: var(--navy-800);
 		}
 	}
 	.live {
-		border-color: rgba(236, 35, 48, 0.6);
-		background: linear-gradient(100deg, rgba(236, 35, 48, 0.13), transparent 55%), var(--navy-850);
+		background: var(--blue-strong);
 	}
 	.top {
 		display: flex;
@@ -104,10 +102,10 @@
 		color: var(--text);
 	}
 	.time {
-		font-size: 1.1rem;
+		font-size: 1.2rem;
 		line-height: 1;
 		font-weight: 700;
-		color: var(--gold);
+		color: var(--text);
 	}
 	.line {
 		display: flex;
@@ -131,22 +129,22 @@
 		font-size: 0.95rem;
 	}
 	.lost .name {
-		color: var(--text-2);
+		color: var(--muted);
 		font-weight: 500;
 	}
-	.won .name,
 	.won .legs {
-		color: var(--gold);
+		background: var(--text);
+		color: var(--navy-900);
 	}
 	.focus .name {
 		text-decoration: underline;
-		text-decoration-color: var(--blue);
+		text-decoration-color: var(--link);
 		text-decoration-thickness: 2px;
 		text-underline-offset: 0.25em;
 	}
 	.rest {
-		font-size: 1.35rem;
-		font-weight: 700;
+		font-size: 1.6rem;
+		font-weight: 750;
 		line-height: 1;
 		color: var(--muted);
 	}
@@ -158,7 +156,7 @@
 		display: inline-block;
 		margin-left: 0.45rem;
 		vertical-align: 0.12em;
-		border-left: 0.42rem solid var(--blue);
+		border-left: 0.42rem solid #fff;
 		border-block: 0.3rem solid transparent;
 	}
 	.legs {
@@ -168,7 +166,7 @@
 		font-weight: 700;
 		line-height: 1.5rem;
 		border-radius: var(--r-sm);
-		background: var(--navy-950);
+		background: rgba(5, 10, 21, 0.45);
 	}
 	.queue {
 		font-size: 0.82rem;

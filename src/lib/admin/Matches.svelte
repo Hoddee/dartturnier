@@ -222,14 +222,13 @@
 		align-items: baseline;
 		padding: 0.6rem 0.8rem;
 		border-radius: var(--r-md);
-		background: var(--navy-900);
-		border: 1px solid var(--line);
+		background: var(--navy-850);
 	}
 	.delay strong {
 		font-size: 1.3rem;
 	}
 	.delay.ok strong {
-		color: #6fe3a8;
+		color: #6be7a6;
 	}
 	.delay.late strong {
 		color: var(--gold);
@@ -253,7 +252,7 @@
 	}
 	.seg {
 		display: inline-flex;
-		border: 1px solid var(--line-strong);
+		background: var(--navy-850);
 		border-radius: var(--r-md);
 		overflow: hidden;
 	}

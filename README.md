@@ -9,7 +9,7 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 | `/spielplan`, `/tabellen`, `/ko`, `/statistik` | alle | Spielplan (Filter nach Status und Scheibe), Gruppen mit Tabelle und Spielen, KO-Runde (Handy: Runde für Runde, sonst Turnierbaum), Bestwerte |
 | `/spiel/…` | alle | Ein Spiel im Detail: Live-Stand, Verlauf jedes Legs, Vergleich beider Spieler. Jedes Spiel auf der Seite ist antippbar |
 | `/spieler`, `/spieler/…` | alle | Spielersuche; Profil mit kommenden Spielen, Ergebnissen und Statistik |
-| `/tv` | Fernseher | 4 Scheiben live (2 × 2), dazu im Wechsel: Live-Fokus (30 s), alle Gruppentabellen bzw. KO-Baum, nächste Spiele, Bestwerte. Ab dem Halbfinale größere Boards, beim Finale eine eigene Bühne, danach Siegerehrung mit Treppchen |
+| `/tv` | Fernseher | Im Wechsel: Live-Fokus mit den laufenden Spielen groß (30 s), alle Gruppentabellen bzw. KO-Baum, nächste Spiele, Bestwerte; die 4 Scheiben laufen dabei oben als Leiste weiter. Ab dem Halbfinale größere Boards, beim Finale eine eigene Bühne, danach Siegerehrung mit Treppchen |
 | `/board` | Tablets | Scheibe einrichten, danach Eingabe unter `/board/1` bis `/board/4` |
 | `/admin` | Turnierleitung | Spieler, Gruppen, Spielplan, Spiele, Einstellungen |
 
@@ -111,6 +111,7 @@ src/lib/data/         Supabase-Anbindung, Demo-Speicher, Live-Store
 src/lib/board/        iPad: Zahlenfeld, Anzeige, Sende-Warteschlange
 src/lib/admin/        Bereiche der Turnierleitung
 src/lib/components/   Live-Karte, Spiel-Karte, Suche, Tabelle, Turnierbaum, Bestwerte, Einblendungen
+src/app.css           Designsystem: Farben, Schrift, Grundbausteine (Regel dazu steht oben in der Datei)
 src/lib/fx/           Animation der Einblendungen: Dartscheibe, Partikel
 src/routes/           Seiten (öffentlich, /tv, /board, /admin)
 supabase/migrations/  Datenbank

@@ -15,7 +15,7 @@
 	);
 </script>
 
-<h2>Live an den Scheiben</h2>
+<h2 class="page-title">Live</h2>
 {#if store.data.matches.length === 0}
 	<p class="muted">Sobald der Spielplan steht, laufen hier die Spielstände der vier Scheiben live.</p>
 {:else}

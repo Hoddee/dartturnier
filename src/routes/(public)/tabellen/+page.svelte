@@ -17,7 +17,7 @@
 	const live = $derived(new Set(store.data.matches.filter((m) => m.status === 'live').map((m) => m.group_id)));
 </script>
 
-<h2>Gruppen</h2>
+<h2 class="page-title">Gruppen</h2>
 {#if standings.length === 0}
 	<p class="muted">Die Gruppen sind noch nicht eingeteilt.</p>
 {:else}

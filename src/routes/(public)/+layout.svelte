@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
@@ -19,6 +20,24 @@
 		{ href: '/statistik', label: 'Statistik', icon: 'stats' }
 	];
 
+	// Seitenwechsel: neue Seite schiebt sich aus der Richtung herein, in der sie in der Leiste liegt
+	const order = (p: string) => {
+		const i = links.findIndex((l) => l.href === p);
+		return i < 0 ? 99 : i;
+	};
+	onNavigate((nav) => {
+		const from = nav.from?.url.pathname ?? '';
+		const to = nav.to?.url.pathname ?? '';
+		if (!document.startViewTransition || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		document.documentElement.style.setProperty('--dir', order(to) < order(from) ? '-1' : '1');
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await nav.complete.catch(() => {});
+			});
+		});
+	});
+
 	const path = $derived(page.url.pathname);
 	const active = $derived(path.startsWith('/spieler') ? '/spieler' : /^\/spiel\/(R16|QF|SF|P3|F)-/.test(path) ? '/ko' : path.startsWith('/spiel/') ? '/spielplan' : path);
 	const pageLabel = $derived(
@@ -38,14 +57,14 @@
 <header class="top">
 	<div class="inner">
 		<a class="brand" href="/">
-			<Logos size={3.2} />
+			<Logos size={2.7} />
 			<span class="title">
 				<strong>{store.data.settings.name}</strong>
 				<span class="muted">SC Fornsbach × Milchhäusle</span>
 			</span>
 		</a>
 		{#if liveCount}
-			<a class="live-count" href="/live"><span class="live-dot" aria-hidden="true"></span> {liveCount} live</a>
+			<a class="live-count on-blue" href="/live"><span class="live-dot" aria-hidden="true"></span> {liveCount} live</a>
 		{/if}
 	</div>
 	<nav class="desk" aria-label="Bereiche">
@@ -102,6 +121,9 @@
 	.skip:focus {
 		top: 0.75rem;
 	}
+	main {
+		view-transition-name: page;
+	}
 	main:focus {
 		outline: none;
 	}
@@ -113,8 +135,6 @@
 	.top {
 		/* als App auf dem Startbildschirm liegt die Seite unter der Statusleiste */
 		padding-top: env(safe-area-inset-top);
-		border-bottom: 1px solid var(--line);
-		background: rgba(5, 13, 27, 0.5);
 	}
 	.top > .inner {
 		display: flex;
@@ -138,20 +158,27 @@
 		min-width: 0;
 	}
 	.title strong {
-		font-size: 1.45rem;
+		font-size: 1.3rem;
+		font-weight: 800;
+		font-stretch: 112%;
+		letter-spacing: -0.01em;
 		line-height: 1.15;
 	}
 	.title .muted {
 		font-size: 0.9rem;
 	}
 	.live-count {
-		color: var(--text);
+		color: #fff;
 		text-decoration: none;
-		min-height: 2.75rem;
+		min-height: 2.5rem;
+		padding: 0 0.95rem;
+		border-radius: 99px;
+		background: var(--blue-strong);
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		font-weight: 600;
+		gap: 0.55rem;
+		font-weight: 700;
+		font-size: 0.95rem;
 		white-space: nowrap;
 	}
 	.desk {
@@ -162,19 +189,25 @@
 		gap: 0.25rem;
 	}
 	.desk a {
-		padding: 0.6rem 0.9rem;
+		padding: 0.55rem 1rem;
+		border-radius: 99px;
 		color: var(--text-2);
 		text-decoration: none;
-		font-weight: 600;
-		border-bottom: 3px solid transparent;
+		font-weight: 650;
 		white-space: nowrap;
 	}
 	.desk a:hover {
+		background: var(--navy-850);
 		color: var(--text);
 	}
 	.desk a[aria-current='page'] {
-		color: var(--text);
-		border-bottom-color: var(--blue);
+		color: var(--navy-900);
+		background: var(--text);
+	}
+	@media (min-width: 761px) {
+		.desk a[aria-current='page'] {
+			view-transition-name: tab-pill;
+		}
 	}
 	main.inner {
 		padding-top: 1.5rem;
@@ -229,15 +262,16 @@
 			display: grid;
 			grid-template-columns: repeat(5, 1fr);
 			padding-bottom: env(safe-area-inset-bottom);
+			padding-inline: 0.4rem;
 			background: var(--navy-950);
-			border-top: 1px solid var(--line-strong);
+			view-transition-name: tabbar;
 		}
 		.tabbar a {
 			display: grid;
 			justify-items: center;
 			align-content: center;
 			gap: 0.15rem;
-			min-height: 3.7rem;
+			min-height: 3.9rem;
 			color: var(--muted);
 			text-decoration: none;
 			font-size: 0.75rem;
@@ -245,14 +279,13 @@
 			touch-action: manipulation;
 			-webkit-tap-highlight-color: transparent;
 		}
-		.tabbar a:active {
-			background: var(--navy-800);
-		}
 		.tabbar a[aria-current='page'] {
 			color: #fff;
 		}
 		.tabbar a[aria-current='page'] .ti {
-			background: var(--blue-strong);
+			background: var(--text);
+			color: var(--navy-900);
+			view-transition-name: tab-pill;
 		}
 		.ti {
 			position: relative;
@@ -267,6 +300,7 @@
 			height: 0.5rem;
 			border-radius: 50%;
 			background: var(--red);
+			outline: 2px solid var(--navy-950);
 		}
 	}
 </style>

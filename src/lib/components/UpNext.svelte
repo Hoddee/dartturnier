@@ -63,7 +63,7 @@
 									<span class:tbd={!m.player_b}>{who(m, 1)}</span>
 								</span>
 								<span class="meta">
-									{roundLabel(m)}{#if scorer(m)} · Zähler: {scorer(m)}{/if}
+									{roundLabel(m)}{#if scorer(m)}{" "}· Zähler: {scorer(m)}{/if}
 								</span>
 							</div>
 						</li>
@@ -83,7 +83,6 @@
 	section {
 		min-width: 0;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
 		padding: 1rem 1.1rem;
 	}
@@ -96,6 +95,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.2rem;
 	}
 	li {
@@ -111,7 +111,6 @@
 	.time {
 		font-size: 1.5rem;
 		font-weight: 700;
-		color: var(--gold);
 		min-width: 3.6rem;
 	}
 	.body {

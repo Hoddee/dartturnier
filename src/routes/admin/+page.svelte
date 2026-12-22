@@ -141,10 +141,6 @@
 		margin: 0 auto;
 		padding: 0 1rem;
 	}
-	.top {
-		border-bottom: 1px solid var(--line);
-		background: rgba(5, 13, 27, 0.5);
-	}
 	.top .inner {
 		display: flex;
 		align-items: center;
@@ -221,28 +217,35 @@
 	}
 	.summary strong {
 		color: var(--text);
-		font-size: 1.4rem;
+		font-size: 2rem;
+		font-weight: 800;
+		line-height: 1;
 	}
 	.tabs {
 		display: flex;
-		gap: 0.25rem;
-		border-bottom: 1px solid var(--line);
+		gap: 0.3rem;
+		padding: 0.3rem;
+		border-radius: 99px;
+		background: var(--navy-850);
+		scrollbar-width: none;
 		margin-bottom: 1.25rem;
 		overflow-x: auto;
 	}
 	.tabs button {
 		background: none;
 		border: 0;
-		border-bottom: 3px solid transparent;
-		padding: 0.6rem 1rem;
+		border-radius: 99px;
+		flex: 1 0 auto;
+		min-height: 2.75rem;
+		padding: 0 1.1rem;
 		color: var(--text-2);
-		font-weight: 600;
+		font-weight: 650;
 		cursor: pointer;
 		white-space: nowrap;
 	}
 	.tabs button.on {
-		color: var(--text);
-		border-bottom-color: var(--blue);
+		background: var(--text);
+		color: var(--navy-900);
 	}
 	.toast {
 		position: fixed;

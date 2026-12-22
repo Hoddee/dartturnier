@@ -39,6 +39,6 @@
 	}
 	.back:hover {
 		color: var(--text);
-		background: var(--navy-800);
+		background: var(--navy-850);
 	}
 </style>

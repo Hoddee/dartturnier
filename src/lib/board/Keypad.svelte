@@ -62,7 +62,7 @@
 		-webkit-tap-highlight-color: transparent;
 		cursor: pointer;
 		border-radius: var(--r-md);
-		border: 1px solid var(--line-strong);
+		border: 0;
 		color: var(--text);
 		min-height: 3.2rem;
 	}
@@ -85,12 +85,10 @@
 		background: var(--navy-800);
 	}
 	.mod.d.on {
-		background: #1e7d4d;
-		border-color: var(--green);
+		background: #1b8a54;
 	}
 	.mod.t.on {
-		background: #a3161f;
-		border-color: var(--red);
+		background: #c81f2b;
 	}
 	.nums {
 		flex: 1;
@@ -101,16 +99,14 @@
 	}
 	.key {
 		background: var(--navy-800);
-		font-size: 2rem;
-		font-weight: 700;
+		font-size: 2.3rem;
+		font-weight: 750;
 	}
 	.double .nums .key {
-		background: rgba(34, 168, 101, 0.22);
-		border-color: rgba(34, 168, 101, 0.6);
+		background: #14472f;
 	}
 	.triple .nums .key {
-		background: rgba(236, 35, 48, 0.2);
-		border-color: rgba(236, 35, 48, 0.55);
+		background: #5a1a25;
 	}
 	.extra {
 		display: grid;
@@ -120,17 +116,17 @@
 	.extra .key {
 		font-size: 1.4rem;
 	}
-	.bull {
-		background: #1e7d4d;
+	.extra .bull {
+		background: #1b8a54;
 	}
-	.double .bull {
-		background: #a3161f;
+	.double .extra .bull {
+		background: #c81f2b;
 	}
 	.undo {
 		background: transparent;
 		font-weight: 700;
 		font-size: 1.3rem;
-		border-color: var(--gold);
+		box-shadow: inset 0 0 0 2px var(--gold);
 		color: var(--gold);
 	}
 </style>

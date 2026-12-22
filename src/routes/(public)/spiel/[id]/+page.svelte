@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
+	import Roll from '$lib/components/Roll.svelte';
 	import Chips from '$lib/components/Chips.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import {
@@ -27,6 +28,8 @@
 	const ms = $derived(m ? matchState(m, store.data.dartsByMatch[id]) : null);
 	const pids = $derived([m?.player_a ?? null, m?.player_b ?? null]);
 	const names = $derived(m ? SLOTS.map((s) => slotName(m, s, store.view.players, store.view.placeholders)) : ['', '']);
+	/** Wohin die Farbfläche zeigt: zum Werfer, nach dem Spiel zum Sieger */
+	const turn = $derived(m?.winner_id ? (m.winner_id === m.player_b ? 1 : 0) : (ms?.currentPlayer ?? 0));
 	const running = $derived(m?.status === 'live' && m.first_thrower_set);
 	const hasDarts = $derived(!!ms && (ms.visits.length > 0 || ms.currentVisit.length > 0));
 	const time = $derived(m ? formatTime(plannedStart(m, store.data.settings, store.data.matches)) : '');
@@ -94,6 +97,7 @@
 			</span>
 		</header>
 		<div class="duel">
+			{#if running || m.winner_id}<span class="turn" class:right={turn === 1} class:gold={!!m.winner_id} aria-hidden="true"></span>{/if}
 			{#each SLOTS as s (s)}
 				{@const pid = pids[s]}
 				{@const active = running && !ms.finished && ms.currentPlayer === s}
@@ -102,11 +106,12 @@
 					href={pid ? `/spieler/${pid}` : undefined}
 					class="side"
 					class:active
+					class:on-blue={active}
 					class:won={!!m.winner_id && m.winner_id === pid}
 				>
 					<Avatar playerId={pid} size={3.4} ring={active} />
 					<span class="name">{names[s]}</span>
-					{#if running}<span class="rest num">{ms.remaining[s]}</span>{/if}
+					{#if running}<span class="rest num"><Roll value={ms.remaining[s]} /></span>{/if}
 				</svelte:element>
 			{/each}
 			<div class="mid">
@@ -209,20 +214,15 @@
 	.score {
 		margin-top: 0.25rem;
 		background: var(--navy-850);
-		border: 1px solid var(--line);
 		border-radius: var(--r-lg);
 		overflow: hidden;
-	}
-	.score.running {
-		border-color: rgba(236, 35, 48, 0.6);
 	}
 	header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.75rem 1rem;
-		background: var(--navy-800);
+		padding: 0.9rem 1.1rem 0.8rem;
 	}
 	header h2 {
 		margin: 0;
@@ -243,30 +243,46 @@
 		color: var(--text);
 	}
 	.tag.done {
-		color: var(--gold);
+		color: var(--text-2);
 	}
 	.duel {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: stretch;
+		position: relative;
+		overflow: hidden;
+		background: var(--navy-800);
+	}
+	.turn {
+		position: absolute;
+		inset-block: 0;
+		left: -10%;
+		width: 60%;
+		background: var(--blue-strong);
+		transform: skewX(-7deg);
+		transition: transform 0.55s var(--ease);
+	}
+	.turn.right {
+		transform: translateX(100%) skewX(-7deg);
+	}
+	.turn.gold {
+		background: var(--gold);
 	}
 	.side {
+		position: relative;
 		grid-row: 1;
 		grid-column: 1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.4rem;
-		padding: 1.1rem 0.5rem 0.9rem;
+		padding: 1.4rem 0.5rem 1.2rem;
 		text-align: center;
 		color: var(--text);
 		text-decoration: none;
 	}
 	.side ~ .side {
 		grid-column: 3;
-	}
-	.side.active {
-		background: linear-gradient(180deg, rgba(59, 130, 240, 0.22), transparent 85%);
 	}
 	.name {
 		max-width: 100%;
@@ -276,11 +292,12 @@
 		overflow-wrap: anywhere;
 	}
 	.won .name {
-		color: var(--gold);
+		color: #1d1500;
 	}
 	.rest {
-		font-size: clamp(3.4rem, 17vw, 5.5rem);
-		font-weight: 700;
+		font-size: clamp(4rem, 21vw, 7.5rem);
+		font-weight: 800;
+		letter-spacing: -0.02em;
 		line-height: 0.95;
 		color: var(--muted);
 	}
@@ -293,7 +310,11 @@
 		align-self: center;
 		display: grid;
 		justify-items: center;
+		position: relative;
 		min-width: 4.5rem;
+		padding: 0.5rem 0.75rem 0.45rem;
+		border-radius: 14px;
+		background: var(--navy-900);
 	}
 	.legs {
 		font-size: 2.6rem;
@@ -306,9 +327,8 @@
 		margin: 0 0.12em;
 	}
 	.time {
-		font-size: 2rem;
-		font-weight: 700;
-		color: var(--gold);
+		font-size: 2.2rem;
+		font-weight: 750;
 	}
 	.lbl {
 		font-size: 0.85rem;
@@ -321,7 +341,6 @@
 		justify-content: center;
 		gap: 0.5rem 0.9rem;
 		padding: 0.7rem 1rem;
-		border-top: 1px solid var(--line);
 	}
 	.who {
 		font-weight: 600;
@@ -347,8 +366,8 @@
 	.co {
 		padding: 0.15rem 0.6rem;
 		border-radius: var(--r-sm);
-		background: rgba(34, 168, 101, 0.18);
-		color: #6fe3a8;
+		background: #0c5c37;
+		color: #d6ffe8;
 		font-weight: 600;
 		font-size: 1.1rem;
 	}
@@ -358,7 +377,6 @@
 		text-align: center;
 		font-size: 0.9rem;
 		color: var(--text-2);
-		border-top: 1px solid var(--line);
 	}
 	.cols {
 		display: grid;
@@ -376,13 +394,12 @@
 		color: var(--text-2);
 	}
 	.leginfo strong {
-		color: var(--gold);
+		color: var(--text);
 	}
 	.sheet,
 	.cmp {
 		background: var(--navy-850);
-		border: 1px solid var(--line);
-		border-radius: 14px;
+		border-radius: 16px;
 		overflow: hidden;
 	}
 	.r {
@@ -394,8 +411,7 @@
 		border-top: 1px solid var(--line);
 	}
 	.r.h {
-		padding: 0.55rem 0;
-		background: var(--navy-800);
+		padding: 0.7rem 0;
 		font-size: 0.88rem;
 		font-weight: 600;
 		text-align: center;
@@ -451,7 +467,7 @@
 		color: #ff7a83;
 	}
 	.out {
-		color: #6fe3a8;
+		color: #6be7a6;
 	}
 	.bust {
 		color: var(--muted);
@@ -491,7 +507,7 @@
 		gap: 0.3rem;
 	}
 	.bars i {
-		height: 4px;
+		height: 6px;
 		border-radius: 4px;
 		background: var(--navy-600);
 		transition: width 0.4s;

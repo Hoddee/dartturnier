@@ -2,6 +2,8 @@
 	import { store } from '$lib/data/store.svelte';
 	import { nameOf } from '$lib/logic/derive';
 	import Avatar from './Avatar.svelte';
+	import BoardArt from './BoardArt.svelte';
+	import SlideDots from './SlideDots.svelte';
 	import Leaders from './Leaders.svelte';
 
 	/** Siegerehrung nach dem Finale: Sieger-Einblendung → Treppchen → Bestwerte, in Dauerschleife. */
@@ -45,6 +47,7 @@
 </script>
 
 <div class="ceremony">
+	<div class="art" aria-hidden="true"><BoardArt total={64} done={64} from={0} arc={360} /></div>
 	<div class="confetti" aria-hidden="true">
 		{#each confetti as c, i (i)}
 			<span
@@ -87,9 +90,7 @@
 		{/if}
 	{/key}
 
-	<div class="dots" aria-hidden="true">
-		{#each PHASES as p, i (p.key)}<span class:on={i === phase}></span>{/each}
-	</div>
+	<div class="dots">{#key phase}<SlideDots count={PHASES.length} index={phase} ms={PHASES[phase].ms} />{/key}</div>
 </div>
 
 <style>
@@ -102,7 +103,16 @@
 		justify-content: center;
 		overflow: hidden;
 		border-radius: var(--r-lg);
-		background: radial-gradient(ellipse at 50% 40%, rgba(242, 193, 78, 0.14), transparent 60%);
+		background: #171203;
+	}
+	.art {
+		position: absolute;
+		width: 1700px;
+		height: 1700px;
+		left: calc(50% - 850px);
+		top: calc(50% - 850px);
+		color: var(--gold);
+		opacity: 0.17;
 	}
 	section {
 		position: relative;
@@ -113,7 +123,10 @@
 		width: 100%;
 	}
 	.title {
-		font-size: 2.6rem;
+		font-size: 3.4rem;
+		font-weight: 880;
+		font-stretch: var(--w-title);
+		letter-spacing: -0.03em;
 		margin: 0 0 1.5rem;
 		animation: rise 0.8s ease both;
 	}
@@ -121,29 +134,28 @@
 	/* ---------- Sieger ---------- */
 	.kicker {
 		margin: 0;
-		font-size: 2.4rem;
-		font-weight: 800;
-		letter-spacing: 0.35em;
-		text-transform: uppercase;
+		font-size: 3rem;
+		font-weight: 700;
 		color: var(--gold);
-		text-shadow: 0 0 40px rgba(242, 193, 78, 0.5);
 		animation: rise 0.9s ease both;
 	}
 	.halo {
 		margin: 2rem 0 1.25rem;
 		border-radius: 50%;
 		box-shadow:
-			0 0 0 8px rgba(242, 193, 78, 0.6),
-			0 0 90px 20px rgba(242, 193, 78, 0.35);
+			0 0 0 8px rgba(255, 204, 77, 0.6),
+			0 0 90px 20px rgba(255, 204, 77, 0.35);
 		animation:
 			pop 1s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both,
 			glow 2.4s ease-in-out 1.4s infinite;
 	}
 	.name {
 		margin: 0;
-		font-size: 6.5rem;
-		line-height: 1;
-		font-weight: 800;
+		font-size: 9rem;
+		line-height: 0.95;
+		font-weight: 900;
+		font-stretch: var(--w-title);
+		letter-spacing: -0.045em;
 		text-align: center;
 		animation: zoomin 1s cubic-bezier(0.2, 1.3, 0.4, 1) 0.9s both;
 	}
@@ -203,15 +215,15 @@
 		line-height: 1;
 	}
 	.p1 .block {
-		background: linear-gradient(180deg, #f2c14e, #b98a1f);
+		background: var(--gold);
 		color: #2b1f00;
 	}
 	.p2 .block {
-		background: linear-gradient(180deg, #d3dbe6, #8d99ab);
+		background: #cdd6e4;
 		color: #1c2532;
 	}
 	.p3 .block {
-		background: linear-gradient(180deg, #d99a5b, #9a5f2a);
+		background: #d08e4e;
 		color: #2a1504;
 	}
 
@@ -226,17 +238,7 @@
 		position: absolute;
 		bottom: 0.75rem;
 		display: flex;
-		gap: 0.4rem;
 		z-index: 1;
-	}
-	.dots span {
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--navy-700);
-	}
-	.dots span.on {
-		background: var(--gold);
 	}
 
 	/* ---------- Konfetti ---------- */
@@ -290,8 +292,8 @@
 	@keyframes glow {
 		50% {
 			box-shadow:
-				0 0 0 8px rgba(242, 193, 78, 0.8),
-				0 0 130px 40px rgba(242, 193, 78, 0.45);
+				0 0 0 8px rgba(255, 204, 77, 0.8),
+				0 0 130px 40px rgba(255, 204, 77, 0.45);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
