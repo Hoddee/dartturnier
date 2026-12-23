@@ -23,13 +23,39 @@ import {
 
 const PAGE = 1000;
 
+/**
+ * Bei schwachem WLAN kann eine Anfrage hängen bleiben, ohne je zu scheitern. Dann abbrechen,
+ * damit neu gesendet wird. Nur für Anfragen, die sich gefahrlos wiederholen lassen: Lesen und
+ * die Eingaben der Scheiben. Foto-Uploads und Änderungen der Turnierleitung dürfen dauern.
+ */
+function timeoutFor(url: string, method: string): number {
+	if (url.includes('/rest/v1/rpc/board_')) return 6000;
+	if (url.includes('/rest/v1/') && method === 'GET') return 15_000;
+	return 0;
+}
+
+const fetchWithTimeout: typeof fetch = async (input, init) => {
+	const ms = timeoutFor(input instanceof Request ? input.url : String(input), init?.method ?? 'GET');
+	if (!ms || init?.signal) return fetch(input, init);
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(), ms);
+	try {
+		const res = await fetch(input, { ...init, signal: abort.signal });
+		// Auch der Inhalt kann hängen bleiben: erst vollständig laden, dann die Uhr anhalten
+		const body = await res.arrayBuffer();
+		return new Response(body.byteLength ? body : null, { status: res.status, statusText: res.statusText, headers: res.headers });
+	} finally {
+		clearTimeout(timer);
+	}
+};
+
 function fail(error: PostgrestError | { message: string; code?: string } | null): never {
 	const code = error?.code;
 	const message = error?.message ?? 'Unbekannter Fehler';
 	if (code === 'DT001') throw new BackendError('conflict', message);
 	if (code === '28000' || message.includes('Board-Schlüssel')) throw new BackendError('badKey', message);
 	if (code === '42501' || code === 'PGRST301') throw new BackendError('auth', 'Keine Berechtigung, bitte neu einloggen');
-	if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('Load failed')) {
+	if (message.includes('Failed to fetch') || message.includes('NetworkError') || message.includes('Load failed') || message.includes('AbortError')) {
 		throw new BackendError('network', 'Keine Verbindung zum Server');
 	}
 	throw new BackendError('other', message);
@@ -56,7 +82,8 @@ export class SupabaseBackend implements Backend {
 	constructor(url: string, anonKey: string) {
 		this.db = createClient(url, anonKey, {
 			auth: { persistSession: true, autoRefreshToken: true },
-			realtime: { params: { eventsPerSecond: 50 } }
+			realtime: { params: { eventsPerSecond: 50 } },
+			global: { fetch: fetchWithTimeout }
 		});
 	}
 
