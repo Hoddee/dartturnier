@@ -12,7 +12,7 @@ Turnier-Software für 32 Spieler und 4 Scheiben: Tablet-Eingabe an jeder Scheibe
 | `/tv` | Fernseher | Im Wechsel: Live-Fokus mit den laufenden Spielen groß (30 s), alle Gruppentabellen bzw. KO-Baum, nächste Spiele, Bestwerte; die 4 Scheiben laufen dabei oben als Leiste weiter. Ab dem Halbfinale größere Boards, beim Finale eine eigene Bühne, danach Siegerehrung mit Treppchen |
 | `/board` | Tablets | Scheibe einrichten, danach Eingabe unter `/board/1` bis `/board/4` |
 | `/admin` | Turnierleitung | Spieler, Gruppen, Spielplan, Spiele, Einstellungen |
-| `/druck` | Turnierleitung | A4-Blätter zum Ausfüllen von Hand (Spielplan auf einer Seite, Spielzettel je Scheibe, Gruppentabellen, KO-Baum) und QR-Code zur Live-Seite als Plakat, Tischkarten, PNG oder SVG. Adresse im Code: `src/lib/print/qr.ts` |
+| `/druck` | Turnierleitung | A4-Blätter zum Ausfüllen von Hand (Spielplan auf einer Seite, Spielzettel je Scheibe, Gruppentabellen, KO-Baum; A4 oder A3, mit Feldern zum Eintragen oder nur Paarungen) und QR-Code zur Live-Seite als Plakat, Tischkarten, PNG oder SVG. Adresse im Code: `src/lib/print/qr.ts` |
 
 ## Turnierablauf
 

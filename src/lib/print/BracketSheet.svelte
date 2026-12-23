@@ -9,8 +9,10 @@
 		matches: MatchRow[];
 		placeholders: Record<string, [string, string]>;
 		results: boolean;
+		/** Mit Feldern zum Eintragen, sonst nur die Paarungen. */
+		fill: boolean;
 	}
-	let { matches, placeholders, results }: Props = $props();
+	let { matches, placeholders, results, fill }: Props = $props();
 
 	const W = 60;
 	const ROW = 7;
@@ -34,7 +36,7 @@
 		{ id: 'P3-1', x: x(3), y: mid(3, 0) + 47, col: -1, i: 0 }
 	]);
 	const row = (id: string) => matches.find((m) => m.id === id);
-	const name = (id: string | null | undefined) => (results && id && store.view.players[id]?.name) || '';
+	const name = (id: string | null | undefined) => ((results || !fill) && id && store.view.players[id]?.name) || '';
 	const info = (m: MatchRow | undefined) =>
 		m ? [formatTime(plannedStart(m, store.data.settings, matches)), m.board ? `Scheibe ${m.board}` : ''].filter(Boolean).join(' · ') : '';
 	const hint = (s: string) => s.replace('Achtelfinale', 'AF').replace('Viertelfinale', 'VF').replace('Halbfinale', 'HF');
@@ -53,7 +55,7 @@
 
 	{#each boxes as b (b.id)}
 		{@const m = row(b.id)}
-		{@const done = results && m?.status === 'finished'}
+		{@const done = results && fill && m?.status === 'finished'}
 		{#if b.col >= 0 && b.col < 3}
 			{@const to = mid(b.col + 1, Math.floor(b.i / 2))}
 			<path class="link" d="M{b.x + W} {b.y}h{GAP / 2}V{to}h{GAP / 2}" />
@@ -67,12 +69,14 @@
 			<tspan dx={number(b.id) ? 1 : 0}>{info(m)}</tspan>
 		</text>
 		<rect x={b.x} y={b.y - ROW} width={W} height={ROW * 2} class="box" />
-		<path class="thin" d="M{b.x} {b.y}h{W}M{b.x + W - 9} {b.y - ROW}v{ROW * 2}" />
+		<path class="thin" d="M{b.x} {b.y}h{W}{fill ? `M${b.x + W - 9} ${b.y - ROW}v${ROW * 2}` : ''}" />
 		{#each [0, 1] as const as s (s)}
 			{@const n = name(s ? m?.player_b : m?.player_a)}
 			{@const y = b.y - ROW + s * ROW}
 			{#if n}
 				<text x={b.x + 1.6} y={y + 4.9} class="name" class:won={done && m?.winner_id === (s ? m?.player_b : m?.player_a)} style:font-size="{Math.min(4, 80 / n.length)}px">{n}</text>
+			{:else if !fill}
+				<text x={b.x + 1.6} y={y + 4.8} class="slot">{hint(placeholders[b.id]?.[s] ?? '')}</text>
 			{:else}
 				<text x={b.x + 1.2} y={y + 2.4} class="hint">{hint(placeholders[b.id]?.[s] ?? '')}</text>
 			{/if}
@@ -80,6 +84,7 @@
 		{/each}
 	{/each}
 
+	{#if fill}
 	<g transform="translate({x(3)} {mid(3, 0) - 45})">
 		<text x="0" y="0" class="head">Turniersieger</text>
 		<path class="winner" d="M0 14h{W}" />
@@ -87,6 +92,7 @@
 			<text x="0" y="11.5" class="name won" style:font-size="{Math.min(6, 95 / name(final.winner_id).length)}px">{name(final.winner_id)}</text>
 		{/if}
 	</g>
+	{/if}
 </svg>
 
 <style>
@@ -116,6 +122,10 @@
 	.hint {
 		font-size: 2.1px;
 		fill: #555;
+	}
+	.slot {
+		font-size: 3.6px;
+		fill: #333;
 	}
 	.name {
 		font-size: 4px;

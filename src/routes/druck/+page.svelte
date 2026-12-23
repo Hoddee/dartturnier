@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Papierbögen für das Turnier: Spielzettel je Scheibe, Gruppentabellen, KO-Baum und QR-Code (A4). */
+	/** Papierbögen für das Turnier: Spielzettel je Scheibe, Gruppentabellen, KO-Baum und QR-Code (A4 oder A3). */
 	import Logos from '$lib/components/Logos.svelte';
 	import { store } from '$lib/data/store.svelte';
 	import type { MatchRow, NewMatch } from '$lib/db-types';
@@ -10,15 +10,30 @@
 
 	type Sheet = 'plan' | 'boards' | 'groups' | 'ko' | 'poster' | 'cards';
 	const SHEETS: { key: Sheet; label: string; pages: number }[] = [
-		{ key: 'plan', label: 'Spielplan Gruppenphase', pages: 1 },
-		{ key: 'boards', label: 'Spielzettel je Scheibe', pages: BOARD_COUNT },
-		{ key: 'groups', label: 'Gruppentabellen', pages: 1 },
+		{ key: 'plan', label: 'Spielplan', pages: 1 },
+		{ key: 'boards', label: 'Spielzettel', pages: BOARD_COUNT },
+		{ key: 'groups', label: 'Gruppen', pages: 1 },
 		{ key: 'ko', label: 'KO-Runde', pages: 1 },
 		{ key: 'poster', label: 'QR-Plakat', pages: 1 },
-		{ key: 'cards', label: 'QR-Karten für Tische', pages: 1 }
+		{ key: 'cards', label: 'QR-Karten', pages: 1 }
 	];
 	let on = $state<Record<Sheet, boolean>>({ plan: true, boards: true, groups: true, ko: true, poster: true, cards: false });
 	let results = $state(true);
+
+	/** Vorlage je Blatt: mit Kästchen zum Eintragen oder nur die Paarungen. */
+	const FORMS = ['plan', 'boards', 'groups', 'ko'] as const;
+	type Form = (typeof FORMS)[number];
+	const hasForm = (k: Sheet): k is Form => (FORMS as readonly string[]).includes(k);
+	let form = $state<Record<Form, 'fill' | 'view'>>({ plan: 'fill', boards: 'fill', groups: 'fill', ko: 'fill' });
+
+	/** Die Blätter sind in A4 gebaut; A3 ist dasselbe Seitenverhältnis, nur 1,414-mal so groß. */
+	let paper = $state<'A4' | 'A3'>('A4');
+	$effect(() => {
+		const el = document.createElement('style');
+		el.textContent = `@page { size: ${paper} portrait; margin: 0; }`;
+		document.head.append(el);
+		return () => el.remove();
+	});
 	const pages = $derived(SHEETS.reduce((n, s) => n + (on[s.key] ? s.pages : 0), 0));
 
 	const s = $derived(store.data.settings);
@@ -87,8 +102,21 @@
 	<div class="row">
 		<fieldset>
 			<legend>Blätter</legend>
+			<div class="seg" role="group" aria-label="Papier">
+				{#each ['A4', 'A3'] as const as p (p)}
+					<button type="button" class:on={paper === p} aria-pressed={paper === p} onclick={() => (paper = p)}>{p}</button>
+				{/each}
+			</div>
 			{#each SHEETS as x (x.key)}
-				<label><input type="checkbox" bind:checked={on[x.key]} /> {x.label} <span class="muted">{x.pages} {x.pages === 1 ? 'Seite' : 'Seiten'}</span></label>
+				<div class="sheet">
+					<label><input type="checkbox" bind:checked={on[x.key]} /> {x.label}</label>
+					{#if hasForm(x.key)}
+						<select bind:value={form[x.key]} disabled={!on[x.key]} aria-label="Vorlage {x.label}">
+							<option value="fill">Zum Eintragen</option>
+							<option value="view">{x.key === 'groups' ? 'Nur Namen' : 'Nur Paarungen'}</option>
+						</select>
+					{/if}
+				</div>
 			{/each}
 			{#if anyResult}
 				<label class="sep"><input type="checkbox" bind:checked={results} /> Bisherige Ergebnisse mitdrucken</label>
@@ -106,7 +134,7 @@
 		</div>
 	</div>
 	<button class="btn primary go" onclick={() => window.print()} disabled={!pages || store.status !== 'ready'}>
-		{pages} {pages === 1 ? 'Seite' : 'Seiten'} drucken
+		{pages} {pages === 1 ? 'Seite' : 'Seiten'} {paper} drucken
 	</button>
 </div>
 
@@ -114,9 +142,9 @@
 	{#if store.status !== 'ready'}
 		<p class="muted">Lade Turnierdaten …</p>
 	{:else}
-		<div class="pages" style:zoom>
+		<div class="pages" style:zoom style:--paper={paper === 'A3' ? 1.414 : 1}>
 			{#if on.plan}
-				<section class="page plan">
+				<section class="page plan" class:view={form.plan === 'view'}>
 					<div class="ph">
 						<h2>Spielplan</h2>
 						<p>Gruppenphase{date ? `, ${date}` : ''}<br />501 Double Out, {s.group_legs_to_win} Legs zum Sieg</p>
@@ -126,14 +154,18 @@
 							<div class="quad">
 								<h3>Scheibe {b.nr}</h3>
 								{#each b.items as m (m.id)}
-									{@const done = results && m.status === 'finished'}
+									{@const done = results && form.plan === 'fill' && m.status === 'finished'}
 									<div class="pm">
 										<span class="t">{time(m)}</span>
 										<span class="b">{m.group_id}</span>
 										<span class="pa">{@render player(m.player_a, done && m.winner_id === m.player_a)}</span>
-										<span class="pl"><i>{done ? m.legs_a : ''}</i>:<i>{done ? m.legs_b : ''}</i></span>
+										{#if form.plan === 'fill'}
+											<span class="pl"><i>{done ? m.legs_a : ''}</i>:<i>{done ? m.legs_b : ''}</i></span>
+										{:else}
+											<span class="pl">–</span>
+										{/if}
 										<span class="pb">{@render player(m.player_b, done && m.winner_id === m.player_b)}</span>
-										<small>Zähler: {nameOf(m.scorer_id)}</small>
+										{#if form.plan === 'fill'}<small>Zähler: {nameOf(m.scorer_id)}</small>{/if}
 									</div>
 								{/each}
 							</div>
@@ -149,18 +181,25 @@
 							<h2>Scheibe {b.nr}</h2>
 							<p>Gruppen {b.groups.join(' und ')}<br />501 Double Out, {s.group_legs_to_win} Legs zum Sieg</p>
 						</div>
-						<table class="games">
-							<thead><tr><th>Zeit</th><th>Gr.</th><th>Spieler</th><th>Legs</th><th>Spieler</th><th>Zähler</th></tr></thead>
+						<table class="games" class:view={form.boards === 'view'}>
+							<thead>
+								<tr>
+									<th>Zeit</th><th>Gr.</th><th>Spieler</th><th>{form.boards === 'fill' ? 'Legs' : ''}</th><th>Spieler</th>
+									{#if form.boards === 'fill'}<th>Zähler</th>{/if}
+								</tr>
+							</thead>
 							<tbody>
 								{#each b.items as m (m.id)}
-									{@const done = results && m.status === 'finished'}
+									{@const done = results && form.boards === 'fill' && m.status === 'finished'}
 									<tr>
 										<td class="n">{time(m)}</td>
 										<td class="n b">{m.group_id}</td>
 										<td class="p">{@render player(m.player_a, done && m.winner_id === m.player_a)}</td>
-										<td class="l"><span>{done ? m.legs_a : ''}</span>:<span>{done ? m.legs_b : ''}</span></td>
+										<td class="l">
+											{#if form.boards === 'fill'}<span>{done ? m.legs_a : ''}</span>:<span>{done ? m.legs_b : ''}</span>{:else}–{/if}
+										</td>
 										<td class="p">{@render player(m.player_b, done && m.winner_id === m.player_b)}</td>
-										<td class="z">{@render player(m.scorer_id, false)}</td>
+										{#if form.boards === 'fill'}<td class="z">{@render player(m.scorer_id, false)}</td>{/if}
 									</tr>
 								{/each}
 							</tbody>
@@ -178,6 +217,12 @@
 					<div class="gr">
 						{#each groups as g (g.id)}
 							{@const st = store.view.standings.find((x) => x.group.id === g.id)}
+							{#if form.groups === 'view'}
+								<div class="names">
+									<h3>Gruppe {g.id}</h3>
+									{#each g.playerIds as id (id)}<p>{@render player(id, false)}</p>{/each}
+								</div>
+							{:else}
 							<table>
 								<thead><tr><th>Gruppe {g.id}</th><th>Siege</th><th>Legs</th><th>Diff.</th><th>Platz</th></tr></thead>
 								<tbody>
@@ -193,6 +238,7 @@
 									{/each}
 								</tbody>
 							</table>
+							{/if}
 						{/each}
 					</div>
 					<p class="foot">Bei Gleichstand: {s.tiebreakers.map((t) => ({ headToHead: 'direkter Vergleich', legDiff: 'Leg-Differenz', legsWon: 'gewonnene Legs', average: 'Average' })[t] ?? t).join(', ')}</p>
@@ -202,7 +248,7 @@
 			{#if on.ko}
 				<section class="page ko">
 					{#if groups.length === 8}
-						<BracketSheet {matches} {results} placeholders={koPlaceholders(groups.map((g) => g.id))} />
+						<BracketSheet {matches} {results} fill={form.ko === 'fill'} placeholders={koPlaceholders(groups.map((g) => g.id))} />
 					{:else}
 						<p>Der KO-Baum braucht genau 8 Gruppen.</p>
 					{/if}
@@ -282,8 +328,48 @@
 		color: var(--text);
 		font-size: 1rem;
 	}
-	fieldset label .muted {
-		margin-left: auto;
+	.sheet {
+		clear: both;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.7rem;
+	}
+	.sheet label {
+		flex: 1;
+	}
+	.sheet select {
+		flex: none;
+		width: auto;
+		min-height: 2.4rem;
+		padding-block: 0;
+		font-size: 0.95rem;
+	}
+	.sheet select:disabled {
+		opacity: 0.4;
+	}
+	.seg {
+		clear: both;
+		display: flex;
+		margin-bottom: 0.4rem;
+		border-radius: var(--r-md);
+		background: var(--navy-800);
+		padding: 3px;
+	}
+	.seg button {
+		flex: 1;
+		min-height: 2.4rem;
+		border: 0;
+		border-radius: calc(var(--r-md) - 3px);
+		background: none;
+		color: var(--text);
+		font: inherit;
+		font-weight: 650;
+		cursor: pointer;
+	}
+	.seg button.on {
+		background: var(--blue);
+		color: #fff;
 	}
 	fieldset .sep {
 		margin-top: 0.4rem;
@@ -520,6 +606,47 @@
 		font-size: 7.5pt;
 		font-weight: 500;
 	}
+	/* Nur Paarungen: größere Schrift statt Kästchen */
+	.plan.view .pm {
+		grid-template-columns: 11mm 5mm 1fr 3mm 1fr;
+		font-size: 11pt;
+	}
+	.plan.view .pl {
+		grid-row: 1;
+	}
+	.games.view th:nth-child(1) {
+		width: 20mm;
+	}
+	.games.view th:nth-child(2) {
+		width: 13mm;
+	}
+	.games.view th:nth-child(4) {
+		width: 9mm;
+	}
+	.games.view :is(.n, .p, .l) {
+		font-size: 17pt;
+	}
+	.games.view :is(td, th):nth-child(3) {
+		text-align: right;
+	}
+	.names {
+		height: 56mm;
+		border-top: 0.6mm solid #000;
+		padding-top: 2.5mm;
+	}
+	.names h3 {
+		margin: 0 0 1.5mm;
+		font-size: 19pt;
+		line-height: 1.1;
+		font-weight: 850;
+	}
+	.names p {
+		font-size: 17pt;
+		line-height: 1.38;
+	}
+	.gr .names .nm {
+		font-size: inherit;
+	}
 	.foot {
 		position: absolute;
 		left: 10mm;
@@ -640,10 +767,6 @@
 		font-weight: 600;
 	}
 
-	@page {
-		size: A4 portrait;
-		margin: 0;
-	}
 	@media print {
 		:global(html),
 		:global(body) {
@@ -658,7 +781,7 @@
 			margin: 0;
 		}
 		.pages {
-			zoom: 1 !important;
+			zoom: var(--paper) !important;
 		}
 		.page {
 			margin: 0;
