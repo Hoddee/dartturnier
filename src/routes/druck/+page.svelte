@@ -8,15 +8,16 @@
 	import BracketSheet from '$lib/print/BracketSheet.svelte';
 	import { download, LIVE_URL, qrCode, qrPng, qrSvg } from '$lib/print/qr';
 
-	type Sheet = 'boards' | 'groups' | 'ko' | 'poster' | 'cards';
+	type Sheet = 'plan' | 'boards' | 'groups' | 'ko' | 'poster' | 'cards';
 	const SHEETS: { key: Sheet; label: string; pages: number }[] = [
+		{ key: 'plan', label: 'Spielplan Gruppenphase', pages: 1 },
 		{ key: 'boards', label: 'Spielzettel je Scheibe', pages: BOARD_COUNT },
 		{ key: 'groups', label: 'Gruppentabellen', pages: 1 },
 		{ key: 'ko', label: 'KO-Runde', pages: 1 },
 		{ key: 'poster', label: 'QR-Plakat', pages: 1 },
 		{ key: 'cards', label: 'QR-Karten für Tische', pages: 1 }
 	];
-	let on = $state<Record<Sheet, boolean>>({ boards: true, groups: true, ko: true, poster: true, cards: false });
+	let on = $state<Record<Sheet, boolean>>({ plan: true, boards: true, groups: true, ko: true, poster: true, cards: false });
 	let results = $state(true);
 	const pages = $derived(SHEETS.reduce((n, s) => n + (on[s.key] ? s.pages : 0), 0));
 
@@ -114,6 +115,33 @@
 		<p class="muted">Lade Turnierdaten …</p>
 	{:else}
 		<div class="pages" style:zoom>
+			{#if on.plan}
+				<section class="page plan">
+					<div class="ph">
+						<h2>Spielplan</h2>
+						<p>Gruppenphase{date ? `, ${date}` : ''}<br />501 Double Out, {s.group_legs_to_win} Legs zum Sieg</p>
+					</div>
+					<div class="quads">
+						{#each boards as b (b.nr)}
+							<div class="quad">
+								<h3>Scheibe {b.nr}</h3>
+								{#each b.items as m (m.id)}
+									{@const done = results && m.status === 'finished'}
+									<div class="pm">
+										<span class="t">{time(m)}</span>
+										<span class="b">{m.group_id}</span>
+										<span class="pa">{@render player(m.player_a, done && m.winner_id === m.player_a)}</span>
+										<span class="pl"><i>{done ? m.legs_a : ''}</i>:<i>{done ? m.legs_b : ''}</i></span>
+										<span class="pb">{@render player(m.player_b, done && m.winner_id === m.player_b)}</span>
+										<small>Zähler: {nameOf(m.scorer_id)}</small>
+									</div>
+								{/each}
+							</div>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
 			{#if on.boards}
 				{#each boards as b (b.nr)}
 					<section class="page">
@@ -188,7 +216,6 @@
 					<p class="when">{[date, s.start_time ? `ab ${s.start_time} Uhr` : ''].filter(Boolean).join(', ')}</p>
 					{@render code()}
 					<p class="big">Live mitverfolgen</p>
-					<p>Einfach mit der Handykamera scannen</p>
 					<p class="url">{shortUrl}</p>
 				</section>
 			{/if}
@@ -409,6 +436,87 @@
 		border-bottom: 0.2mm solid #000;
 	}
 	.write small {
+		font-size: 7.5pt;
+		font-weight: 500;
+	}
+	.plan .ph h2 {
+		font-size: 24pt;
+	}
+	.quads {
+		display: grid;
+		grid-template: 1fr 1fr / 1fr 1fr;
+		gap: 4mm 6mm;
+		height: 257mm;
+		margin-top: 3mm;
+	}
+	.quad {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.quad h3 {
+		margin: 0 0 1mm;
+		font-size: 13pt;
+		line-height: 1.1;
+		font-weight: 850;
+	}
+	.pm {
+		flex: 1;
+		display: grid;
+		grid-template-columns: 9mm 4mm 1fr 17mm 1fr;
+		align-content: center;
+		align-items: center;
+		gap: 0.6mm 1mm;
+		border-top: 0.2mm solid #000;
+		font-size: 9.5pt;
+		line-height: 1.05;
+	}
+	.pm:last-child {
+		border-bottom: 0.2mm solid #000;
+	}
+	.pm > span {
+		min-width: 0;
+	}
+	.pm .t {
+		font-stretch: var(--w-num);
+	}
+	.pm .nm {
+		font-weight: 650;
+		font-stretch: 90%;
+	}
+	.pm .won {
+		font-weight: 850;
+	}
+	.pm > .pb {
+		grid-area: 1 / 5;
+	}
+	.pm .pa {
+		text-align: right;
+	}
+	.pm .write {
+		height: 5mm;
+		text-align: left;
+	}
+	.pl {
+		grid-row: 1 / 3;
+		grid-column: 4;
+		text-align: center;
+		white-space: nowrap;
+	}
+	.pl i {
+		display: inline-grid;
+		place-items: center;
+		width: 6.6mm;
+		height: 6.6mm;
+		margin: 0 0.5mm;
+		border: 0.25mm solid #000;
+		font-style: normal;
+		font-size: 11pt;
+		font-weight: 800;
+		vertical-align: middle;
+	}
+	.pm > small {
+		grid-area: 2 / 1 / auto / 4;
 		font-size: 7.5pt;
 		font-weight: 500;
 	}
