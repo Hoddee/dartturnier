@@ -85,9 +85,9 @@ class TournamentStore {
 		window.addEventListener('online', () => void this.reload());
 		// Sofort laden, auch falls die Live-Verbindung (WebSocket) länger braucht oder blockiert ist
 		void this.reload();
-		// Rückfallebene ohne Live-Verbindung: alle 10 Sekunden nachladen
+		// Rückfallebene ohne Live-Verbindung oder nach fehlgeschlagenem Laden: alle 10 Sekunden nachladen
 		setInterval(() => {
-			if (!this.connected && document.visibilityState === 'visible') void this.reload();
+			if ((!this.connected || this.error) && document.visibilityState === 'visible') void this.reload();
 		}, 10_000);
 	}
 

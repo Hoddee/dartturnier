@@ -30,7 +30,7 @@ const PAGE = 1000;
  */
 function timeoutFor(url: string, method: string): number {
 	if (url.includes('/rest/v1/rpc/board_')) return 6000;
-	if (url.includes('/rest/v1/') && method === 'GET') return 15_000;
+	if (url.includes('/rest/v1/') && method === 'GET') return 10_000;
 	return 0;
 }
 
