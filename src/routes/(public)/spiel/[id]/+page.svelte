@@ -9,6 +9,7 @@
 	import {
 		beforeText,
 		formatAverage,
+		formatPercent,
 		formatTime,
 		matchesBefore,
 		matchState,
@@ -19,7 +20,7 @@
 	} from '$lib/logic/derive';
 	import { checkoutLabels } from '$lib/engine/checkout';
 	import { formatDart } from '$lib/engine/dart';
-	import { threeDartAverage } from '$lib/engine/match';
+	import { checkoutRate, first9Average, threeDartAverage } from '$lib/engine/match';
 	import type { PlayerStats, VisitRecord } from '$lib/engine/types';
 
 	const SLOTS = [0, 1] as const;
@@ -72,6 +73,8 @@
 		const orNull = (n: number) => n || null;
 		return [
 			row('Average', (s) => orNull(threeDartAverage(s)), formatAverage),
+			row('First 9 Average', (s) => orNull(first9Average(s)), formatAverage),
+			row('Checkout-Quote', checkoutRate, formatPercent),
 			row('Höchste Aufnahme', (s) => orNull(s.highestVisit)),
 			row('Höchstes Finish', (s) => orNull(s.highestFinish)),
 			row('180er', (s) => s.count180),

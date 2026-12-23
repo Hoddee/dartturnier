@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { store } from '$lib/data/store.svelte';
-	import { formatAverage } from '$lib/logic/derive';
+	import { checkoutRate, first9Average } from '$lib/engine/match';
+	import { formatAverage, formatPercent } from '$lib/logic/derive';
 	import { fav } from '$lib/fav.svelte';
 	import MatchCard from '$lib/components/MatchCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -30,10 +31,16 @@
 	);
 
 	const stats = $derived(totals?.stats);
+	const rate = $derived(stats ? checkoutRate(stats) : null);
 	const tiles = $derived(
 		stats
 			? [
 					{ label: '3-Dart-Average', value: formatAverage(totals!.average) },
+					{ label: 'First 9 Average', value: stats.first9Darts ? formatAverage(first9Average(stats)) : '–' },
+					{
+						label: rate === null ? 'Checkout-Quote' : `Checkout-Quote (${stats.legsWon}/${stats.doubleDarts})`,
+						value: rate === null ? '–' : formatPercent(rate)
+					},
 					{ label: 'Höchste Aufnahme', value: stats.highestVisit || '–' },
 					{ label: 'Höchstes Finish', value: stats.highestFinish || '–' },
 					{ label: '180er', value: stats.count180 },

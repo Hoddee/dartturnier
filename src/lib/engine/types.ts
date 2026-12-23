@@ -55,6 +55,11 @@ export interface PlayerStats {
 	pointsScored: number;
 	dartsThrown: number;
 	visits: number;
+	/** Punkte und Darts der ersten drei Aufnahmen (neun Darts) jedes Legs. */
+	first9Points: number;
+	first9Darts: number;
+	/** Darts, mit denen das Leg zu gewinnen war (siehe dartsAtDouble). */
+	doubleDarts: number;
 	highestVisit: number;
 	highestFinish: number;
 	/** Aufnahmen mit mindestens 100 / 140 Punkten (kumulativ, ohne Bust). */

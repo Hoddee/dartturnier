@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parseDart } from './dart';
 import {
 	applyDart,
+	checkoutRate,
 	createMatch,
+	dartsAtDouble,
+	emptyStats,
+	first9Average,
 	legStarter,
 	mergeStats,
 	replay,
@@ -285,5 +289,52 @@ describe('Statistiken', () => {
 		expect(m.highestFinish).toBe(100);
 		expect(m.bestLegDarts).toBe(1);
 		expect(mergeStats(a, { ...b, bestLegDarts: null }).bestLegDarts).toBe(1);
+	});
+});
+
+describe('First 9 und Checkout-Quote', () => {
+	const at = (rest: number, ...d: string[]) => dartsAtDouble(rest, d.map(parseDart));
+
+	it('First 9 zählt nur die ersten drei Aufnahmen, in jedem Leg neu', () => {
+		const miss = ['0', '0', '0'];
+		const s = play(createMatch({ ...base, legsToWin: 2 }), [
+			...['T20', 'T20', 'T20'], ...miss,
+			...['S20', 'S20', 'S20'], ...miss,
+			...['T20', '0', '0'], ...miss,
+			...['T20', 'T20', 'S1'], ...miss // 4. Aufnahme: zählt nicht mehr
+		]);
+		expect(s.stats[0].first9Darts).toBe(9);
+		expect(s.stats[0].first9Points).toBe(300);
+		expect(first9Average(s.stats[0])).toBe(100);
+	});
+
+	it('Leg in weniger als neun Darts: nur geworfene Darts', () => {
+		const s = play(createMatch({ ...base, startScore: 100, legsToWin: 2 }), ['T20', 'D20', '0', '0', '0', 'S20', 'S20', 'S20']);
+		expect(s.stats[0].first9Darts).toBe(5);
+		expect(s.stats[0].first9Points).toBe(160);
+	});
+
+	it('Darts auf Doppel', () => {
+		expect(at(40, '0', '0', '0')).toBe(3);
+		expect(at(40, 'S20', 'D10')).toBe(2);
+		expect(at(32, 'S16', 'S8', 'D4')).toBe(3);
+		expect(at(41, 'S1', '0', 'D20')).toBe(2);
+		expect(at(170, 'T20', 'T20', 'Bull')).toBe(1);
+		expect(at(3, 'S1', 'D1')).toBe(1);
+		expect(at(60, 'S20', 'S20', 'S20')).toBe(2); // bei Rest 40 und bei Rest 20
+		expect(at(42, '0', '0', '0')).toBe(0);
+		// Rest 50: erst stellen ist kein Versuch
+		expect(at(50, 'S10', 'D20')).toBe(1);
+		expect(at(50, 'Bull')).toBe(1);
+		expect(at(50, '0', '0', '0')).toBe(1);
+	});
+
+	it('Quote: Bust-Versuche zählen mit, ohne Versuch null', () => {
+		const s = play(createMatch({ ...base, startScore: 40, legsToWin: 3 }), ['0', 'S20', 'T20', '0', '0', '0', 'D20']);
+		expect(s.stats[0].doubleDarts).toBe(4);
+		expect(checkoutRate(s.stats[0])).toBe(25);
+		expect(checkoutRate(s.stats[1])).toBe(0);
+		expect(checkoutRate(emptyStats())).toBeNull();
+		expect(checkoutRate(mergeStats(s.stats[0], s.stats[0]))).toBe(25);
 	});
 });

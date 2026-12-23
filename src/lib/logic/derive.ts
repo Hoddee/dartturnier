@@ -266,6 +266,10 @@ export function nameOf(players: Record<string, PlayerRow>, id: string | null | u
 	return (id && players[id]?.name) || fallback;
 }
 
+export function formatPercent(n: number): string {
+	return `${n.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`;
+}
+
 export function formatAverage(n: number): string {
 	return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

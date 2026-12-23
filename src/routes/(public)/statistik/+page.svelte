@@ -1,9 +1,10 @@
 <script lang="ts">
 	import Leaders from '$lib/components/Leaders.svelte';
 	import { store } from '$lib/data/store.svelte';
-	import { formatAverage } from '$lib/logic/derive';
+	import { checkoutRate, first9Average } from '$lib/engine/match';
+	import { formatAverage, formatPercent } from '$lib/logic/derive';
 
-	type SortKey = 'name' | 'average' | 'highestVisit' | 'highestFinish' | 'count180' | 'count140Plus' | 'bestLeg' | 'won';
+	type SortKey = 'name' | 'average' | 'first9' | 'checkout' | 'highestVisit' | 'highestFinish' | 'count180' | 'count140Plus' | 'bestLeg' | 'won';
 	let sort = $state<SortKey>('average');
 
 	const rows = $derived.by(() => {
@@ -14,6 +15,9 @@
 				id: p.id,
 				name: p.name,
 				average: t?.average ?? 0,
+				first9: t ? first9Average(t.stats) : 0,
+				/** -1 = noch kein Dart auf Doppel, steht beim Sortieren hinten */
+				checkout: (t && checkoutRate(t.stats)) ?? -1,
 				highestVisit: t?.stats.highestVisit ?? 0,
 				highestFinish: t?.stats.highestFinish ?? 0,
 				count180: t?.stats.count180 ?? 0,
@@ -32,6 +36,8 @@
 
 	const cols: { key: SortKey; label: string; title: string }[] = [
 		{ key: 'average', label: 'Ø', title: '3-Dart-Average' },
+		{ key: 'first9', label: 'First 9', title: 'Average der ersten neun Darts je Leg' },
+		{ key: 'checkout', label: 'Checkout', title: 'Gewonnene Legs pro Dart auf Doppel' },
 		{ key: 'won', label: 'Siege', title: 'Gewonnene Spiele' },
 		{ key: 'highestVisit', label: 'Max', title: 'Höchste Aufnahme' },
 		{ key: 'highestFinish', label: 'Finish', title: 'Höchstes Finish' },
@@ -62,6 +68,8 @@
 				<tr>
 					<td><a href="/spieler/{r.id}">{r.name}</a></td>
 					<td class="n">{r.average ? formatAverage(r.average) : '–'}</td>
+					<td class="n">{r.first9 ? formatAverage(r.first9) : '–'}</td>
+					<td class="n">{r.checkout < 0 ? '–' : formatPercent(r.checkout)}</td>
 					<td class="n">{r.won}/{r.played}</td>
 					<td class="n">{r.highestVisit || '–'}</td>
 					<td class="n">{r.highestFinish || '–'}</td>
@@ -83,6 +91,17 @@
 		background: var(--navy-850);
 		border-radius: var(--r-lg);
 		padding: 0.5rem 1rem;
+	}
+	/* Name bleibt beim seitlichen Wischen stehen */
+	th:first-child,
+	td:first-child {
+		position: sticky;
+		left: -1rem;
+		z-index: 1;
+		background: var(--navy-850);
+	}
+	td.n {
+		white-space: nowrap;
 	}
 	td a {
 		color: var(--text);

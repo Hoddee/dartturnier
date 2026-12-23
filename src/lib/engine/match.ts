@@ -21,6 +21,9 @@ export function emptyStats(): PlayerStats {
 		pointsScored: 0,
 		dartsThrown: 0,
 		visits: 0,
+		first9Points: 0,
+		first9Darts: 0,
+		doubleDarts: 0,
 		highestVisit: 0,
 		highestFinish: 0,
 		count100Plus: 0,
@@ -59,6 +62,31 @@ export function createMatch(config: MatchConfig): MatchState {
 		winner: null,
 		stats: [emptyStats(), emptyStats()]
 	};
+}
+
+/**
+ * Darts auf Doppel in einer Aufnahme. Worauf gezielt wurde, ist nicht bekannt. Gezählt wird jeder
+ * Dart, bei dem ein einzelnes Doppel gereicht hätte. Bei Rest 50 stellen viele erst ein Doppel:
+ * Dort zählt der Dart nur, wenn er das Bull trifft oder der letzte der Aufnahme ist.
+ */
+export function dartsAtDouble(scoreBefore: number, darts: Dart[]): number {
+	let rest = scoreBefore;
+	let n = 0;
+	darts.forEach((d, i) => {
+		if (rest === 50 ? d.segment === 25 || i === 2 : rest <= 40 && rest % 2 === 0) n += 1;
+		rest -= dartScore(d);
+	});
+	return n;
+}
+
+/** Vor dem Weiterzählen von legDarts aufrufen: Daran hängt, ob die Aufnahme zu den ersten neun Darts gehört. */
+function recordAttempts(s: MatchState, p: PlayerSlot, visitStart: number, thrown: Dart[], points: number, counted: number): void {
+	const stats = s.stats[p];
+	stats.doubleDarts += dartsAtDouble(visitStart, thrown);
+	if (s.legDarts[p] < 9) {
+		stats.first9Points += points;
+		stats.first9Darts += counted;
+	}
 }
 
 function recordVisitStats(stats: PlayerStats, points: number, darts: number, bust: boolean): void {
@@ -114,6 +142,7 @@ export function applyDartInPlace(s: MatchState, dart: Dart): MatchState {
 	if (bust) {
 		s.remaining[p] = visitStart;
 		recordVisitStats(s.stats[p], 0, 3, true);
+		recordAttempts(s, p, visitStart, visitDarts, 0, 3);
 		s.legDarts[p] += 3;
 		s.visits.push({
 			player: p,
@@ -131,6 +160,7 @@ export function applyDartInPlace(s: MatchState, dart: Dart): MatchState {
 	if (checkout) {
 		s.remaining[p] = 0;
 		recordVisitStats(s.stats[p], visitStart, visitDarts.length, false);
+		recordAttempts(s, p, visitStart, visitDarts, visitStart, visitDarts.length);
 		s.legDarts[p] += visitDarts.length;
 		s.stats[p].highestFinish = Math.max(s.stats[p].highestFinish, visitStart);
 		s.visits.push({
@@ -181,6 +211,7 @@ export function applyDartInPlace(s: MatchState, dart: Dart): MatchState {
 	if (visitDarts.length === 3) {
 		const points = visitStart - newRemaining;
 		recordVisitStats(s.stats[p], points, 3, false);
+		recordAttempts(s, p, visitStart, visitDarts, points, 3);
 		s.legDarts[p] += 3;
 		s.visits.push({
 			player: p,
@@ -224,6 +255,16 @@ export function threeDartAverage(stats: PlayerStats): number {
 	return stats.dartsThrown === 0 ? 0 : (stats.pointsScored / stats.dartsThrown) * 3;
 }
 
+/** Average der ersten neun Darts je Leg. */
+export function first9Average(stats: PlayerStats): number {
+	return stats.first9Darts === 0 ? 0 : (stats.first9Points / stats.first9Darts) * 3;
+}
+
+/** Checkout-Quote in Prozent: gewonnene Legs pro Dart auf Doppel. null ohne einen Versuch. */
+export function checkoutRate(stats: PlayerStats): number | null {
+	return stats.doubleDarts === 0 ? null : (stats.legsWon / stats.doubleDarts) * 100;
+}
+
 /** Führt Statistiken mehrerer Matches zusammen (für Turnier-Statistik pro Spieler). */
 export function mergeStats(a: PlayerStats, b: PlayerStats): PlayerStats {
 	const bests = [a.bestLegDarts, b.bestLegDarts].filter((x): x is number => x !== null);
@@ -231,6 +272,9 @@ export function mergeStats(a: PlayerStats, b: PlayerStats): PlayerStats {
 		pointsScored: a.pointsScored + b.pointsScored,
 		dartsThrown: a.dartsThrown + b.dartsThrown,
 		visits: a.visits + b.visits,
+		first9Points: a.first9Points + b.first9Points,
+		first9Darts: a.first9Darts + b.first9Darts,
+		doubleDarts: a.doubleDarts + b.doubleDarts,
 		highestVisit: Math.max(a.highestVisit, b.highestVisit),
 		highestFinish: Math.max(a.highestFinish, b.highestFinish),
 		count100Plus: a.count100Plus + b.count100Plus,

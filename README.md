@@ -90,6 +90,8 @@ Andere Anbieter (Netlify, Cloudflare Pages) funktionieren genauso.
 
 - 501, Double Out (Double 1-20 oder Bullseye). Bust bei Überwerfen, Rest 1 oder Rest 0 ohne Double: Rest springt zurück, der Gegner ist dran.
 - Average = Punkte pro Dart × 3, eine Bust-Aufnahme zählt als 3 Darts mit 0 Punkten. Die laufende Aufnahme fließt erst nach ihrem Ende ein.
+- First 9 Average = Average der ersten drei Aufnahmen jedes Legs.
+- Checkout-Quote = gewonnene Legs ÷ Darts auf Doppel. Als Dart auf Doppel zählt jeder Wurf bei Rest 2–40 (gerade); bei Rest 50 nur, wenn er das Bull trifft oder der letzte der Aufnahme ist.
 - Anwurf wechselt jedes Leg.
 - 1 Punkt pro Sieg (einstellbar unter Admin → Einstellungen; auf die Platzierung hat der Wert keinen Einfluss). Die ersten zwei jeder Gruppe kommen weiter.
 - Achtelfinale A1–B2, C1–D2, E1–F2, G1–H2 oben, B1–A2, D1–C2, F1–E2, H1–G2 unten: Spieler aus derselben Gruppe treffen frühestens im Finale wieder aufeinander.
