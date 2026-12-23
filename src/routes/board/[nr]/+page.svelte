@@ -1,19 +1,20 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import Keypad from '$lib/board/Keypad.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import Scoreboard from '$lib/board/Scoreboard.svelte';
+	import Scoreboard, { type Moment } from '$lib/board/Scoreboard.svelte';
 	import { BoardSync } from '$lib/board/sync.svelte';
 	import { clearBoardKey, loadBoardKey } from '$lib/board/config';
 	import { BackendError } from '$lib/data/backend';
 	import { store } from '$lib/data/store.svelte';
 	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, startedFollowUp, upcomingForBoard } from '$lib/logic/derive';
 	import { BOARD_COUNT } from '$lib/logic/plans';
-	import type { Dart } from '$lib/engine/types';
+	import { dartScore, formatDart } from '$lib/engine/dart';
+	import type { Dart, VisitRecord } from '$lib/engine/types';
 	import { keepAwake } from '$lib/wakelock';
 
 	const board = $derived(Number(page.params.nr));
@@ -22,8 +23,13 @@
 	onMount(() => {
 		key = loadBoardKey();
 		if (!key || !(Number.isInteger(board) && board >= 1 && board <= BOARD_COUNT)) void goto('/board');
-		// Bildschirm wach halten
-		return keepAwake();
+		// Alle Maße hängen an der Grundschrift, und die am Bildschirm: passt so vom 7- bis zum 13-Zoll-Tablet
+		document.documentElement.classList.add('tablet');
+		const release = keepAwake();
+		return () => {
+			document.documentElement.classList.remove('tablet');
+			release();
+		};
 	});
 
 	const players = $derived(store.view.players);
@@ -109,24 +115,25 @@
 	const firstThrower = (slot: 0 | 1) =>
 		match && key && act(() => store.backend.boardSetFirstThrower(key!, match!.id, slot));
 
-	// Kurze Rückmeldungen (Bust, 180)
-	let flash = $state<{ text: string; tone: 'bust' | 'max' } | null>(null);
-	let flashTimer: ReturnType<typeof setTimeout> | undefined;
-	function showFlash(text: string, tone: 'bust' | 'max') {
-		flash = { text, tone };
-		clearTimeout(flashTimer);
-		flashTimer = setTimeout(() => (flash = null), tone === 'max' ? 2000 : 1300);
+	/** Rückmeldung auf der Karte des Werfers. Sie verdeckt nie die Tasten und endet mit der nächsten Eingabe dort. */
+	let moment = $state.raw<Moment | null>(null);
+	let undone = $state.raw<{ slot: 0 | 1; dart: number } | null>(null);
+	let momentTimer: ReturnType<typeof setTimeout> | undefined;
+	let undoneTimer: ReturnType<typeof setTimeout> | undefined;
+	const HOLD_MS = { bust: 1700, max: 2200, leg: 2800 };
+	function show(m: Moment | null) {
+		clearTimeout(momentTimer);
+		moment = m;
+		if (m) momentTimer = setTimeout(() => (moment = null), HOLD_MS[m.kind]);
 	}
-
-	// Leg gewonnen: große Animation
-	let legWin = $state<{ slot: 0 | 1; legs: [number, number]; key: number } | null>(null);
-	let legTimer: ReturnType<typeof setTimeout> | undefined;
-	function showLegWin(slot: 0 | 1, legs: [number, number]) {
-		legWin = { slot, legs, key: Date.now() };
-		flash = null;
-		clearTimeout(legTimer);
-		legTimer = setTimeout(() => (legWin = null), 2800);
-	}
+	const bustReason = (v: VisitRecord) => {
+		const rest = v.scoreBefore - v.darts.reduce((n, d) => n + dartScore(d), 0);
+		return rest === 0 ? 'Kein Doppel' : rest === 1 ? 'Rest 1' : 'Überworfen';
+	};
+	onDestroy(() => {
+		clearTimeout(momentTimer);
+		clearTimeout(undoneTimer);
+	});
 
 	// Siegerbildschirm: nach 30 Sekunden automatisch zum nächsten Spiel
 	const AUTO_NEXT_S = 30;
@@ -156,15 +163,13 @@
 		const before = sync.state;
 		if (!sync.add(d)) return;
 		const after = sync.state;
-		const lastVisit = after.visits.length > before.visits.length ? after.visits[after.visits.length - 1] : null;
-		if (after.legResults.length > before.legResults.length && !after.finished) {
-			const w = after.legResults[after.legResults.length - 1].winner;
-			showLegWin(w, [after.legsWon[0], after.legsWon[1]]);
-		} else if (lastVisit?.bust) {
-			showFlash('Bust', 'bust');
-		} else if (lastVisit?.points === 180) {
-			showFlash('180!', 'max');
-		}
+		undone = null;
+		const v = after.visits.length > before.visits.length ? after.visits[after.visits.length - 1] : null;
+		if (after.finished) show(null);
+		else if (v?.checkout) show({ kind: 'leg', slot: v.player, legs: [...after.legsWon], finish: v.points });
+		else if (v?.bust) show({ kind: 'bust', slot: v.player, reason: bustReason(v) });
+		else if (v?.points === 180) show({ kind: 'max', slot: v.player });
+		else if (moment && (moment.kind === 'leg' || moment.slot === before.currentPlayer)) show(null);
 	}
 
 	/** Folgespiel im KO-Baum läuft schon: Sieger steht fest. */
@@ -174,7 +179,11 @@
 		if (locked) return;
 		// Das Spiel bleibt festgehalten, bis der Server das Rückgängig bestätigt hat (siehe unten).
 		// Sonst spränge das Tablet zum nächsten Spiel und ungesendete Eingaben gingen verloren.
-		sync?.undo();
+		if (!sync?.undo()) return;
+		show(null);
+		undone = { slot: sync.state.currentPlayer, dart: sync.state.currentVisit.length };
+		clearTimeout(undoneTimer);
+		undoneTimer = setTimeout(() => (undone = null), 1200);
 	}
 
 	function next() {
@@ -192,6 +201,18 @@
 	}
 
 	const pendingCount = $derived(sync?.pending.length ?? 0);
+	const waiting = $derived(pendingCount > 0);
+	/** Erst melden, wenn das Speichern spürbar dauert, sonst flackert die Anzeige bei jedem Dart. */
+	let slow = $state(false);
+	$effect(() => {
+		if (!waiting) return;
+		const t = setTimeout(() => (slow = true), 1200);
+		return () => {
+			clearTimeout(t);
+			slow = false;
+		};
+	});
+	const lastDart = $derived(sync?.darts.length ? formatDart(sync.darts[sync.darts.length - 1]) : null);
 	const winnerSlot = $derived(sync?.state.finished ? sync.state.winner : null);
 </script>
 
@@ -211,13 +232,12 @@
 				<strong>{scorerName ?? 'offen'}</strong>
 			</div>
 		{/if}
-		<div class="sync" aria-live="polite">
+		<div class="sync" aria-live="polite" data-pending={pendingCount}>
 			{#if sync?.fatal}
 				<button class="btn small danger" onclick={resetKey}>Neu einrichten</button>
-			{:else if pendingCount}
-				<span class="pending">{pendingCount} {pendingCount === 1 ? 'Eingabe wird' : 'Eingaben werden'} gesendet</span>
 			{:else if sync}
-				<span class="ok">Gespeichert</span>
+				{#if slow}<span class="pending">{pendingCount} {pendingCount === 1 ? 'Eingabe wartet' : 'Eingaben warten'}</span>{/if}
+				<span class="dot" class:waiting role="img" aria-label={waiting ? 'Wird gespeichert' : 'Gespeichert'}></span>
 			{/if}
 		</div>
 		<button class="exit" onclick={leave} aria-label="Menü öffnen" aria-expanded={menuOpen}>⋯</button>
@@ -299,14 +319,13 @@
 		{:else if sync}
 			<div class="play">
 				<div class="left">
-					<Scoreboard state={sync.state} {names} ids={[match.player_a, match.player_b]} />
+					<Scoreboard state={sync.state} {names} ids={[match.player_a, match.player_b]} {moment} {undone} />
 					<div class="info">
 						<div><span class="muted">Leg</span> <strong class="num">{sync.state.currentLeg + 1}</strong></div>
 						<div>
 							<span class="muted">Anwurf</span>
 							<strong>{names[(match.first_thrower + sync.state.currentLeg) % 2]}</strong>
 						</div>
-						<div><span class="muted">Zähler</span> <strong>{scorerName ?? 'offen'}</strong></div>
 						{#if upcoming[0]}
 							<div class="next">
 								<span class="muted">Danach</span>
@@ -316,36 +335,14 @@
 					</div>
 				</div>
 				<div class="pad">
-					<Keypad onDart={onDart} onUndo={onUndo} canUndo={sync.darts.length > 0} disabled={sync.state.finished || sync.fatal} />
+					<Keypad onDart={onDart} onUndo={onUndo} last={lastDart} disabled={sync.state.finished || sync.fatal} />
 				</div>
 			</div>
-
-			{#if flash}
-				<div class="flash {flash.tone}" role="status">{flash.text}</div>
-			{/if}
-
-			{#if legWin}
-				{#key legWin.key}
-					<button class="legwin" onclick={() => (legWin = null)} aria-label="Leg gewonnen, antippen zum Schließen">
-						<span class="ring" aria-hidden="true"></span>
-						<span class="card">
-							<Avatar playerId={legWin.slot === 0 ? match.player_a : match.player_b} size={5.5} ring />
-							<span class="t">Leg gewonnen</span>
-							<span class="n">{names[legWin.slot]}</span>
-							<span class="score num">
-								<span class:hl={legWin.slot === 0}>{legWin.legs[0]}</span>
-								<span class="sep">:</span>
-								<span class:hl={legWin.slot === 1}>{legWin.legs[1]}</span>
-							</span>
-						</span>
-					</button>
-				{/key}
-			{/if}
 
 			{#if winnerSlot !== null}
 				<div class="overlay" role="dialog" aria-modal="true" aria-label="Spiel beendet">
 					<div class="win">
-						<p class="muted">Spiel beendet</p>
+						<Avatar playerId={winnerSlot === 0 ? match.player_a : match.player_b} size={7} ring />
 						<h1>{names[winnerSlot]} gewinnt</h1>
 						<p class="result num">{sync.state.legsWon[0]} : {sync.state.legsWon[1]}</p>
 						<div class="actions">
@@ -363,6 +360,14 @@
 </main>
 
 <style>
+	:global(html.tablet) {
+		font-size: clamp(12px, min(2.1vw, 1.55vh), 22px);
+	}
+	@media (orientation: landscape) {
+		:global(html.tablet) {
+			font-size: clamp(12px, min(1.4vw, 2.15vh), 22px);
+		}
+	}
 	.app {
 		height: 100dvh;
 		display: flex;
@@ -391,8 +396,20 @@
 		font-size: 0.9rem;
 		font-weight: 600;
 	}
-	.ok {
-		color: #6be7a6;
+	.sync {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.dot {
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 50%;
+		background: var(--green);
+		transition: background 0.3s;
+	}
+	.dot.waiting {
+		background: var(--gold);
 	}
 	.pending {
 		color: var(--gold);
@@ -447,18 +464,18 @@
 	}
 	.duo {
 		display: flex;
-		align-items: center;
-		gap: 1.5rem;
-		margin: 1.5rem 0;
-		flex-wrap: wrap;
+		align-items: stretch;
+		gap: clamp(0.5rem, 2vw, 1.5rem);
+		margin: clamp(0.4rem, 2.5vh, 1.5rem) 0;
 		justify-content: center;
 	}
 	.vs {
+		align-self: center;
 		font-size: 1.2rem;
 	}
 	.who {
-		width: min(22rem, 40vw);
-		padding: 1.5rem;
+		width: min(22rem, 38vw);
+		padding: clamp(0.6rem, 2.5vh, 1.5rem);
 		border-radius: var(--r-lg);
 		background: var(--navy-850);
 		transition: background 0.25s;
@@ -467,13 +484,14 @@
 		background: #0f4a30;
 	}
 	.who h2 {
-		font-size: 2.3rem;
+		font-size: clamp(1.3rem, 4.4vw, 2.3rem);
 		font-weight: 850;
 		margin-bottom: 1rem;
 		overflow-wrap: anywhere;
 	}
 	.readybtn {
 		width: 100%;
+		margin-top: auto;
 		padding: 1.1rem;
 		font-size: 1.5rem;
 	}
@@ -482,7 +500,8 @@
 		opacity: 1;
 	}
 	.bigpick {
-		min-width: min(20rem, 38vw);
+		width: min(24rem, 38vw);
+		overflow-wrap: anywhere;
 		padding: 1.5rem 1.25rem;
 		font-size: 1.8rem;
 	}
@@ -507,20 +526,23 @@
 	.info {
 		display: none;
 	}
-	@media (orientation: landscape) and (min-width: 900px) {
+	@media (orientation: landscape) {
 		.play {
 			grid-template-rows: none;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
 		}
 		.play :global(.score) {
+			flex: 1;
+			height: auto;
+			min-height: 0;
 			grid-template-columns: 1fr;
-			align-content: start;
+			grid-template-rows: 1fr 1fr;
 		}
 		.info {
 			display: grid;
-			grid-template-columns: 1fr 1fr;
-			gap: 0.5rem 1rem;
-			padding: 0.8rem 1rem;
+			grid-template-columns: auto 1fr;
+			gap: 0.3rem 1.5rem;
+			padding: 0.6rem 1.2rem;
 			border-radius: var(--r-lg);
 			background: var(--navy-850);
 			font-size: 0.95rem;
@@ -537,6 +559,17 @@
 		}
 		.info .next {
 			grid-column: 1 / -1;
+		}
+	}
+	@media (orientation: landscape) and (max-height: 600px) {
+		.info .next {
+			display: none;
+		}
+	}
+	@media (orientation: landscape) and (max-height: 440px) {
+		.info,
+		.after {
+			display: none;
 		}
 	}
 	.menu-backdrop {
@@ -569,27 +602,6 @@
 		color: var(--gold);
 		font-size: 0.9rem;
 	}
-	.flash {
-		position: absolute;
-		left: 50%;
-		top: 30%;
-		transform: translate(-50%, -50%);
-		padding: 1rem 2.5rem;
-		border-radius: var(--r-lg);
-		font-size: 3rem;
-		font-weight: 800;
-		font-family: var(--font-num);
-		font-stretch: var(--w-num);
-		pointer-events: none;
-		box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-	}
-	.flash.bust {
-		background: var(--red);
-	}
-	.flash.max {
-		background: #c81f2b;
-		font-size: 4.5rem;
-	}
 	.scorer {
 		display: flex;
 		flex-direction: column;
@@ -616,95 +628,6 @@
 	.who h2 {
 		margin-top: 0.75rem;
 	}
-	.legwin {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		background: rgba(5, 10, 21, 0.72);
-		border: 0;
-		color: var(--text);
-		cursor: pointer;
-		animation: lw-fade 2.8s ease forwards;
-	}
-	.legwin .ring {
-		position: absolute;
-		width: 34rem;
-		height: 34rem;
-		max-width: 90vw;
-		max-height: 90vw;
-		border-radius: 50%;
-		border: 6px solid var(--gold);
-		opacity: 0;
-		animation: lw-ring 1.2s ease-out 0.1s;
-	}
-	.legwin .card {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 2rem 3rem;
-		border-radius: 24px;
-		background: var(--gold);
-		color: #1d1500;
-		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-		animation: lw-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
-	}
-	.legwin .t {
-		font-weight: 700;
-		font-size: 1.3rem;
-		margin-top: 0.5rem;
-	}
-	.legwin .n {
-		font-size: 2.6rem;
-		font-weight: 800;
-	}
-	.legwin .score {
-		display: flex;
-		gap: 0.6rem;
-		font-size: 4.5rem;
-		font-weight: 800;
-		line-height: 1;
-		color: #6d560e;
-	}
-	.legwin .score .hl {
-		color: #1d1500;
-		display: inline-block;
-		animation: lw-count 0.7s cubic-bezier(0.2, 1.8, 0.4, 1) 0.35s both;
-	}
-	@keyframes lw-fade {
-		0%,
-		85% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0;
-		}
-	}
-	@keyframes lw-pop {
-		from {
-			transform: scale(0.5) translateY(30px);
-			opacity: 0;
-		}
-	}
-	@keyframes lw-ring {
-		0% {
-			transform: scale(0.3);
-			opacity: 0.9;
-		}
-		100% {
-			transform: scale(1.2);
-			opacity: 0;
-		}
-	}
-	@keyframes lw-count {
-		0% {
-			transform: scale(0.2) rotate(-12deg);
-		}
-		100% {
-			transform: scale(1);
-		}
-	}
 	.countdown {
 		margin: 1.25rem auto 0;
 		width: min(26rem, 80%);
@@ -719,15 +642,33 @@
 		background: var(--blue);
 		transition: width 0.25s linear;
 	}
-	.flash.leg {
-		background: var(--blue-strong);
-	}
 	.overlay {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
-		background: rgba(5, 10, 21, 0.9);
+		background: rgba(5, 10, 21, 0.92);
+		animation: fade 0.25s ease both;
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(1.2rem);
+		}
+	}
+	.win > * {
+		animation: rise 0.45s var(--ease) both;
+	}
+	.win > :nth-child(3) {
+		animation-delay: 0.08s;
+	}
+	.win > :nth-child(n + 4) {
+		animation-delay: 0.16s;
 	}
 	.win {
 		text-align: center;

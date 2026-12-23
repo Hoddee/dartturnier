@@ -1,4 +1,13 @@
+<script lang="ts" module>
+	/** Was gerade passiert ist; wird auf der Karte des Werfers gezeigt. */
+	export type Moment =
+		| { kind: 'bust'; slot: 0 | 1; reason: string }
+		| { kind: 'max'; slot: 0 | 1 }
+		| { kind: 'leg'; slot: 0 | 1; legs: [number, number]; finish: number };
+</script>
+
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import { checkoutLabels } from '$lib/engine/checkout';
 	import { formatDart } from '$lib/engine/dart';
 	import { threeDartAverage } from '$lib/engine/match';
@@ -10,8 +19,11 @@
 		state: MatchState;
 		names: [string, string];
 		ids?: [string | null, string | null];
+		moment?: Moment | null;
+		/** Gerade zurückgenommener Dart: Dieses Feld ist wieder dran. */
+		undone?: { slot: 0 | 1; dart: number } | null;
 	}
-	let { state, names, ids = [null, null] }: Props = $props();
+	let { state, names, ids = [null, null], moment = null, undone = null }: Props = $props();
 
 	function lastVisit(slot: PlayerSlot) {
 		return [...state.visits].reverse().find((v) => v.player === slot && v.leg === state.currentLeg) ?? null;
@@ -25,32 +37,56 @@
 		{@const co = active ? checkoutLabels(rest, 3 - state.currentVisit.length) : null}
 		{@const lv = lastVisit(slot)}
 		<section class="p" class:active class:on-blue={active}>
+			<div class="in">
 			<div class="top">
 				{#if ids[slot]}<Avatar playerId={ids[slot]} size={2.4} />{/if}
 				<h2>{names[slot]}</h2>
 				<span class="legs num" title="Gewonnene Legs">{state.legsWon[slot]}</span>
 			</div>
-			<div class="rest num">{rest}</div>
+			{#key rest}<div class="rest num">{rest}</div>{/key}
 			<div class="visit">
 				{#if active}
 					{#each [0, 1, 2] as i (i)}
-						<span class="slot num" class:filled={state.currentVisit[i]}>
+						<span
+							class="slot num"
+							class:filled={state.currentVisit[i]}
+							class:undone={undone?.slot === slot && undone.dart === i}
+						>
 							{state.currentVisit[i] ? formatDart(state.currentVisit[i]) : ''}
 						</span>
 					{/each}
 				{:else if lv}
-					<span class="last muted">
-						Letzte Aufnahme: <strong class="num" class:bust={lv.bust}>{lv.bust ? 'Bust' : lv.points}</strong>
-						<span class="num">({lv.darts.map(formatDart).join(' ')})</span>
-					</span>
+					{#each [0, 1, 2] as i (i)}
+						<span class="slot num" class:old={lv.darts[i]}>{lv.darts[i] ? formatDart(lv.darts[i]) : ''}</span>
+					{/each}
+					<strong class="sum num" class:bust={lv.bust}>{lv.bust ? 'Bust' : lv.points}</strong>
 				{/if}
 			</div>
 			<div class="foot">
 				<span class="num">Ø {formatAverage(threeDartAverage(state.stats[slot]))}</span>
 				{#if co}<span class="co num">{co.join(' · ')}</span>{/if}
 			</div>
+			</div>
+			{#if moment && moment.kind !== 'leg' && moment.slot === slot}
+				<div class="moment {moment.kind}" role="status" out:fade={{ duration: 200 }}>
+					{#if moment.kind === 'max'}
+						<span class="big num" aria-label="180">{#each '180' as c, i (i)}<i style="--i:{i}">{c}</i>{/each}</span>
+					{:else}
+						<span class="big">Bust</span>
+						<span class="why">{moment.reason}</span>
+					{/if}
+				</div>
+			{/if}
 		</section>
 	{/each}
+	{#if moment?.kind === 'leg'}
+		<div class="moment leg" role="status" out:fade={{ duration: 200 }}>
+			<Avatar playerId={ids[moment.slot]} size={3.6} />
+			<span class="who">{names[moment.slot]}</span>
+			<span class="big num">{moment.legs[0]} : {moment.legs[1]}</span>
+			<span class="why">Leg gewonnen{moment.finish >= 100 ? ` · ${moment.finish} Finish` : ''}</span>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -58,16 +94,26 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 0.6rem;
+		position: relative;
+		height: 30dvh;
 	}
 	.p {
+		position: relative;
+		overflow: hidden;
+		container-type: size;
 		background: var(--navy-850);
 		border-radius: var(--r-lg);
-		padding: 0.9rem 1.2rem;
+		padding: 0.7rem 1rem;
 		min-width: 0;
 		transition: background 0.25s;
 	}
 	.p.active {
 		background: var(--blue-strong);
+	}
+	.in {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
 	}
 	.top {
 		display: flex;
@@ -94,16 +140,28 @@
 		color: var(--text-2);
 	}
 	.rest {
-		font-size: clamp(4rem, 11vh, 7.5rem);
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		align-items: center;
+		/* so groß, wie die Karte es hergibt */
+		font-size: min(100cqh - 9rem, 42cqw, 11rem);
 		font-weight: 850;
 		letter-spacing: -0.02em;
 		line-height: 0.95;
-		margin: 0.3rem 0;
+		transform-origin: left center;
+		animation: tick 0.22s var(--ease);
+	}
+	@keyframes tick {
+		from {
+			opacity: 0.35;
+			transform: translateY(0.12em);
+		}
 	}
 	.visit {
 		display: flex;
 		gap: 0.4rem;
-		min-height: 2.6rem;
+		height: 2.5rem;
 		align-items: center;
 	}
 	.slot {
@@ -120,16 +178,98 @@
 	.slot.filled {
 		background: #fff;
 		color: var(--blue-deep);
+		animation: land 0.2s var(--ease);
 	}
-	.last {
-		font-size: 0.95rem;
+	@keyframes land {
+		from {
+			transform: scale(1.18);
+		}
 	}
-	.last strong {
-		color: var(--text);
-		font-size: 1.3rem;
+	.slot.old {
+		background: var(--navy-800);
+		color: var(--text-2);
 	}
-	.bust {
-		color: #ff8a91 !important;
+	.slot.undone {
+		box-shadow: inset 0 0 0 3px var(--gold);
+	}
+	.sum {
+		margin-left: auto;
+		font-size: 1.9rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	/* ---------- Bust, 180 und Leggewinn ---------- */
+	.moment {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		text-align: center;
+		pointer-events: none;
+		border-radius: var(--r-lg);
+		container-type: size;
+		animation: wipe 0.32s var(--ease) both;
+	}
+	@keyframes wipe {
+		from {
+			clip-path: inset(0 100% 0 0 round 20px);
+		}
+		to {
+			clip-path: inset(0 0 0 0 round 20px);
+		}
+	}
+	.moment .big {
+		font-size: min(46cqh, 32cqw);
+		font-weight: 880;
+		line-height: 0.95;
+		letter-spacing: -0.02em;
+	}
+	.moment .why {
+		font-size: 1.25rem;
+		font-weight: 650;
+	}
+	.moment.bust {
+		background: #c81f2b;
+		color: #fff;
+	}
+	.moment.max {
+		background: var(--gold);
+		color: #1d1500;
+	}
+	.moment.max .big {
+		font-size: min(78cqh, 52cqw);
+	}
+	.moment.max i {
+		display: inline-block;
+		font-style: normal;
+		animation: stamp 0.35s var(--ease) calc(0.12s + var(--i) * 0.11s) both;
+	}
+	@keyframes stamp {
+		from {
+			opacity: 0;
+			transform: scale(1.7);
+		}
+	}
+	.moment.leg {
+		background: #14703f;
+	}
+	.moment.leg .big {
+		font-size: min(34cqh, 30cqw);
+	}
+	.moment .who {
+		font-size: 1.7rem;
+		font-weight: 800;
+		max-width: 92%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.sum.bust {
+		color: #ff8a91;
 	}
 	.foot {
 		display: flex;
@@ -147,5 +287,25 @@
 		color: #d6ffe8;
 		font-weight: 700;
 		font-size: 1.25rem;
+	}
+
+	/* Breite Karte (Tablet quer): Rest groß links, Darts und Schnitt rechts daneben */
+	@container (min-aspect-ratio: 17 / 10) {
+		.in {
+			display: grid;
+			grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr);
+			column-gap: 1.2rem;
+		}
+		.in .top {
+			grid-column: 1 / -1;
+		}
+		.in .rest {
+			grid-area: 2 / 1 / 4 / 2;
+			min-width: 1.45em;
+			font-size: min(100cqh - 3.6rem, 31cqw, 13rem);
+		}
+		.in .visit {
+			align-self: end;
+		}
 	}
 </style>

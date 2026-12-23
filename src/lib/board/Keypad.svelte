@@ -5,9 +5,10 @@
 		disabled?: boolean;
 		onDart: (d: Dart) => void;
 		onUndo: () => void;
-		canUndo: boolean;
+		/** Letzter Dart, den „Rückgängig“ zurücknimmt; null, wenn es nichts gibt. */
+		last: string | null;
 	}
-	let { disabled = false, onDart, onUndo, canUndo }: Props = $props();
+	let { disabled = false, onDart, onUndo, last }: Props = $props();
 
 	let mult = $state<Multiplier>(1);
 	const numbers = Array.from({ length: 20 }, (_, i) => i + 1);
@@ -43,7 +44,10 @@
 			{mult === 2 ? 'Bull 50' : '25'}
 		</button>
 		<button class="key num miss" onclick={() => hit(0)} {disabled}>0 Fehlwurf</button>
-		<button class="key undo" onclick={onUndo} disabled={!canUndo}>Rückgängig</button>
+		<button class="key undo" onclick={onUndo} disabled={!last}>
+			Rückgängig
+			{#if last}<span class="num">{last}</span>{/if}
+		</button>
 	</div>
 </div>
 
@@ -64,15 +68,21 @@
 		border-radius: var(--r-md);
 		border: 0;
 		color: var(--text);
-		min-height: 3.2rem;
+		min-height: max(3.2rem, 44px);
 	}
 	button:disabled {
 		opacity: 0.35;
 		cursor: not-allowed;
 	}
+	button {
+		transition:
+			background 0.15s,
+			box-shadow 0.35s;
+	}
+	/* Druck sofort sichtbar, danach klingt er weich aus */
 	button:active:not(:disabled) {
-		transform: scale(0.97);
-		filter: brightness(1.25);
+		transition: none;
+		box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.28);
 	}
 	.mods {
 		display: grid;
@@ -89,6 +99,9 @@
 	}
 	.mod.t.on {
 		background: #c81f2b;
+	}
+	.nums .key {
+		min-height: 0;
 	}
 	.nums {
 		flex: 1;
@@ -108,6 +121,12 @@
 	.triple .nums .key {
 		background: #5a1a25;
 	}
+	@media (max-height: 440px) {
+		.mods button,
+		.extra button {
+			min-height: 2.6rem;
+		}
+	}
 	.extra {
 		display: grid;
 		grid-template-columns: 1fr 1fr 1fr;
@@ -125,8 +144,23 @@
 	.undo {
 		background: transparent;
 		font-weight: 700;
-		font-size: 1.3rem;
-		box-shadow: inset 0 0 0 2px var(--gold);
+		white-space: nowrap;
+		padding: 0 0.2rem;
+		outline: 2px solid var(--gold);
+		outline-offset: -2px;
 		color: var(--gold);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		line-height: 1.1;
+	}
+	.extra .undo {
+		font-size: 1.2rem;
+	}
+	.undo span {
+		padding: 0.1rem 0.45rem;
+		border-radius: var(--r-sm);
+		background: rgba(255, 204, 77, 0.18);
 	}
 </style>
