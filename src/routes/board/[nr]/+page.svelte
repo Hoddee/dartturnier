@@ -15,7 +15,10 @@
 	import { BOARD_COUNT } from '$lib/logic/plans';
 	import { dartScore, formatDart } from '$lib/engine/dart';
 	import type { Dart, VisitRecord } from '$lib/engine/types';
+	import { Fullscreen } from '$lib/fullscreen.svelte';
 	import { keepAwake } from '$lib/wakelock';
+
+	const fullscreen = new Fullscreen();
 
 	const board = $derived(Number(page.params.nr));
 	let key = $state<string | null>(null);
@@ -28,6 +31,7 @@
 		const release = keepAwake();
 		return () => {
 			document.documentElement.classList.remove('tablet');
+			fullscreen.leave();
 			release();
 		};
 	});
@@ -217,6 +221,7 @@
 </script>
 
 <svelte:head><title>Scheibe {board}</title></svelte:head>
+<svelte:window onclick={fullscreen.enter} />
 
 <main class="app">
 	<StatusBar />
@@ -252,6 +257,9 @@
 			{/if}
 			<a class="btn" href="/">Zur Live-Seite</a>
 			<a class="btn" href="/board">Andere Scheibe wählen</a>
+			{#if fullscreen.available}
+				<button class="btn" onclick={(e) => (e.stopPropagation(), fullscreen.toggle())}>Vollbild {fullscreen.wanted ? 'aus' : 'an'}</button>
+			{/if}
 			<button class="btn" onclick={resetKey}>Board-PIN neu eingeben</button>
 			<button class="btn primary" onclick={() => (menuOpen = false)}>Zurück zum Spiel</button>
 		</div>
