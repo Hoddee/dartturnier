@@ -67,6 +67,7 @@
 		cursor: pointer;
 		border-radius: var(--r-md);
 		border: 0;
+		padding: 0;
 		color: var(--text);
 		min-height: max(3.2rem, 44px);
 	}
@@ -86,7 +87,7 @@
 	}
 	.mods {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 	.mod {
@@ -106,8 +107,8 @@
 	.nums {
 		flex: 1;
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
-		grid-auto-rows: 1fr;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-auto-rows: minmax(0, 1fr);
 		gap: 0.5rem;
 	}
 	.key {
@@ -129,7 +130,7 @@
 	}
 	.extra {
 		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 	.extra .key {
@@ -145,18 +146,21 @@
 		background: transparent;
 		font-weight: 700;
 		white-space: nowrap;
-		padding: 0 0.2rem;
-		outline: 2px solid var(--gold);
-		outline-offset: -2px;
+		border: 2px solid var(--gold);
 		color: var(--gold);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.4rem;
+		gap: 0.3rem;
 		line-height: 1.1;
 	}
 	.extra .undo {
 		font-size: 1.2rem;
+	}
+	@media (max-width: 480px) {
+		.extra .undo {
+			font-size: 1.05rem;
+		}
 	}
 	.undo span {
 		padding: 0.1rem 0.45rem;

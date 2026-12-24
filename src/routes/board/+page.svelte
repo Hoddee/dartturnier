@@ -4,6 +4,7 @@
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
+	import { lockGestures } from '$lib/board/lock';
 	import { loadBoardKey, saveBoardKey } from '$lib/board/config';
 	import { store } from '$lib/data/store.svelte';
 	import { BOARD_COUNT } from '$lib/logic/plans';
@@ -15,6 +16,7 @@
 
 	onMount(() => {
 		key = loadBoardKey() ?? (store.demo ? 'demo' : '');
+		return lockGestures();
 	});
 
 	async function start(e: SubmitEvent) {

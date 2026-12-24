@@ -142,6 +142,36 @@ textarea {
 	color: inherit;
 }
 
+/* iPads geben Knöpfen sonst einen viel breiteren Innenabstand als andere Browser */
+button {
+	padding: 1px 6px;
+}
+
+/* Zählerseiten: kein Zoomen, Verschieben oder Markieren (siehe board/lock.ts) */
+html.nozoom,
+html.nozoom * {
+	touch-action: pan-x pan-y !important;
+}
+
+html.still,
+html.still * {
+	touch-action: none !important;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+html.still,
+html.still body {
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+html.still body {
+	position: fixed;
+	inset: 0;
+}
+
 .btn {
 	display: inline-flex;
 	align-items: center;

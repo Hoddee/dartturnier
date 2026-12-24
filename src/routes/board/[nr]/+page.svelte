@@ -4,16 +4,19 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import Logos from '$lib/components/Logos.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
+	import CheckConfirm from '$lib/board/CheckConfirm.svelte';
 	import Keypad from '$lib/board/Keypad.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Scoreboard, { type Moment } from '$lib/board/Scoreboard.svelte';
 	import { BoardSync } from '$lib/board/sync.svelte';
 	import { clearBoardKey, loadBoardKey } from '$lib/board/config';
+	import { lockGestures } from '$lib/board/lock';
 	import { BackendError } from '$lib/data/backend';
 	import { store } from '$lib/data/store.svelte';
 	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, startedFollowUp, upcomingForBoard } from '$lib/logic/derive';
 	import { BOARD_COUNT } from '$lib/logic/plans';
 	import { dartScore, formatDart } from '$lib/engine/dart';
+	import { applyDart } from '$lib/engine/match';
 	import type { Dart, VisitRecord } from '$lib/engine/types';
 	import { Fullscreen } from '$lib/fullscreen.svelte';
 	import { keepAwake } from '$lib/wakelock';
@@ -29,10 +32,12 @@
 		// Alle Maße hängen an der Grundschrift, und die am Bildschirm: passt so vom 7- bis zum 13-Zoll-Tablet
 		document.documentElement.classList.add('tablet');
 		const release = keepAwake();
+		const unlock = lockGestures({ still: true });
 		return () => {
 			document.documentElement.classList.remove('tablet');
 			fullscreen.leave();
 			release();
+			unlock();
 		};
 	});
 
@@ -137,6 +142,7 @@
 	onDestroy(() => {
 		clearTimeout(momentTimer);
 		clearTimeout(undoneTimer);
+		clearTimeout(holdTimer);
 	});
 
 	// Siegerbildschirm: nach 30 Sekunden automatisch zum nächsten Spiel
@@ -162,7 +168,32 @@
 
 	const scorerName = $derived(match?.scorer_id ? nameOf(players, match.scorer_id) : null);
 
+	/** Check, der noch bestätigt werden muss. Verfällt, sobald sich der Stand anderswo ändert. */
+	let check = $state.raw<{ matchId: string; at: number; dart: Dart; slot: 0 | 1; wins: boolean } | null>(null);
+	const asking = $derived(check && sync?.matchId === check.matchId && sync.darts.length === check.at ? check : null);
+
 	function onDart(d: Dart) {
+		if (!sync || asking) return;
+		let after;
+		try {
+			after = applyDart(sync.state, d);
+		} catch {
+			return; // Spiel ist schon vorbei
+		}
+		const v = after.visits.length > sync.state.visits.length ? after.visits[after.visits.length - 1] : null;
+		if (v?.checkout) {
+			show(null);
+			check = { matchId: sync.matchId, at: sync.darts.length, dart: d, slot: v.player, wins: after.finished };
+		} else enter(d);
+	}
+
+	function confirmCheck() {
+		const c = asking;
+		check = null;
+		if (c) enter(c.dart);
+	}
+
+	function enter(d: Dart) {
 		if (!sync) return;
 		const before = sync.state;
 		if (!sync.add(d)) return;
@@ -195,8 +226,26 @@
 	}
 
 	let menuOpen = $state(false);
-	function leave() {
-		menuOpen = true;
+	/** Während eines Spiels öffnet das Menü nur durch Halten, damit es niemand aus Versehen antippt. */
+	const HOLD_MENU_MS = 700;
+	let holding = $state(false);
+	let holdTimer: ReturnType<typeof setTimeout> | undefined;
+	function holdStart() {
+		if (!scoring) return;
+		holding = true;
+		clearTimeout(holdTimer);
+		holdTimer = setTimeout(() => {
+			holding = false;
+			menuOpen = true;
+		}, HOLD_MENU_MS);
+	}
+	function holdEnd() {
+		holding = false;
+		clearTimeout(holdTimer);
+	}
+	function leave(e: MouseEvent) {
+		// detail 0: Tastatur oder Vorlesefunktion
+		if (!scoring || e.detail === 0) menuOpen = true;
 	}
 
 	function resetKey() {
@@ -245,7 +294,17 @@
 				<span class="dot" class:waiting role="img" aria-label={waiting ? 'Wird gespeichert' : 'Gespeichert'}></span>
 			{/if}
 		</div>
-		<button class="exit" onclick={leave} aria-label="Menü öffnen" aria-expanded={menuOpen}>⋯</button>
+		<button
+			class="exit"
+			class:holding
+			onclick={leave}
+			onpointerdown={holdStart}
+			onpointerup={holdEnd}
+			onpointerleave={holdEnd}
+			onpointercancel={holdEnd}
+			aria-label="Menü öffnen"
+			aria-expanded={menuOpen}>⋯</button
+		>
 	</header>
 
 	{#if menuOpen}
@@ -343,7 +402,16 @@
 					</div>
 				</div>
 				<div class="pad">
-					<Keypad onDart={onDart} onUndo={onUndo} last={lastDart} disabled={sync.state.finished || sync.fatal} />
+					<Keypad onDart={onDart} onUndo={onUndo} last={lastDart} disabled={sync.state.finished || sync.fatal || !!asking} />
+					{#if asking}
+						<CheckConfirm
+							name={names[asking.slot]}
+							dart={formatDart(asking.dart)}
+							wins={asking.wins}
+							onYes={confirmCheck}
+							onNo={() => (check = null)}
+						/>
+					{/if}
 				</div>
 			</div>
 
@@ -431,6 +499,12 @@
 		height: 2.6rem;
 		font-size: 1.4rem;
 		cursor: pointer;
+		padding: 0;
+	}
+	.exit.holding {
+		color: var(--text);
+		box-shadow: inset 0 0 0 3rem var(--navy-700);
+		transition: box-shadow 0.7s linear;
 	}
 	.problem {
 		margin: 0;
@@ -519,10 +593,12 @@
 	.play {
 		height: 100%;
 		display: grid;
-		grid-template-rows: auto 1fr;
+		grid-template-rows: auto minmax(0, 1fr);
 		gap: 0.6rem;
 	}
 	.pad {
+		position: relative;
+		min-width: 0;
 		min-height: 0;
 	}
 	.left {
@@ -543,8 +619,8 @@
 			flex: 1;
 			height: auto;
 			min-height: 0;
-			grid-template-columns: 1fr;
-			grid-template-rows: 1fr 1fr;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: repeat(2, minmax(0, 1fr));
 		}
 		.info {
 			display: grid;

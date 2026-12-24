@@ -23,25 +23,43 @@
 		/** Gerade zurückgenommener Dart: Dieses Feld ist wieder dran. */
 		undone?: { slot: 0 | 1; dart: number } | null;
 	}
-	let { state, names, ids = [null, null], moment = null, undone = null }: Props = $props();
+	let { state: game, names, ids = [null, null], moment = null, undone = null }: Props = $props();
+
+	/**
+	 * Kartenmaße für die Schriftgrößen. Bewusst gemessen statt mit Container-Einheiten (cqw/cqh):
+	 * iPads mit iPadOS 15 kennen die nicht und zeigten den Rest winzig an.
+	 */
+	let scoreW = $state(0);
+	let scoreH = $state(0);
+	const cardW = $state([0, 0]);
+	const cardH = $state([0, 0]);
+	const px = (w: number, h: number) => (w && h ? `--w:${w}px;--h:${h}px` : undefined);
 
 	function lastVisit(slot: PlayerSlot) {
-		return [...state.visits].reverse().find((v) => v.player === slot && v.leg === state.currentLeg) ?? null;
+		return [...game.visits].reverse().find((v) => v.player === slot && v.leg === game.currentLeg) ?? null;
 	}
 </script>
 
-<div class="score">
+<div class="score" bind:clientWidth={scoreW} bind:clientHeight={scoreH}>
 	{#each [0, 1] as const as slot (slot)}
-		{@const active = !state.finished && state.currentPlayer === slot}
-		{@const rest = state.remaining[slot]}
-		{@const co = active ? checkoutLabels(rest, 3 - state.currentVisit.length) : null}
+		{@const active = !game.finished && game.currentPlayer === slot}
+		{@const rest = game.remaining[slot]}
+		{@const co = active ? checkoutLabels(rest, 3 - game.currentVisit.length) : null}
 		{@const lv = lastVisit(slot)}
-		<section class="p" class:active class:on-blue={active}>
+		<section
+			class="p"
+			class:active
+			class:on-blue={active}
+			class:wide={cardW[slot] >= cardH[slot] * 1.66}
+			style={px(cardW[slot], cardH[slot])}
+			bind:clientWidth={cardW[slot]}
+			bind:clientHeight={cardH[slot]}
+		>
 			<div class="in">
 			<div class="top">
 				{#if ids[slot]}<Avatar playerId={ids[slot]} size={2.4} />{/if}
 				<h2>{names[slot]}</h2>
-				<span class="legs num" title="Gewonnene Legs">{state.legsWon[slot]}</span>
+				<span class="legs num" title="Gewonnene Legs">{game.legsWon[slot]}</span>
 			</div>
 			{#key rest}<div class="rest num">{rest}</div>{/key}
 			<div class="visit">
@@ -49,10 +67,10 @@
 					{#each [0, 1, 2] as i (i)}
 						<span
 							class="slot num"
-							class:filled={state.currentVisit[i]}
+							class:filled={game.currentVisit[i]}
 							class:undone={undone?.slot === slot && undone.dart === i}
 						>
-							{state.currentVisit[i] ? formatDart(state.currentVisit[i]) : ''}
+							{game.currentVisit[i] ? formatDart(game.currentVisit[i]) : ''}
 						</span>
 					{/each}
 				{:else if lv}
@@ -63,7 +81,7 @@
 				{/if}
 			</div>
 			<div class="foot">
-				<span class="num">Ø {formatAverage(threeDartAverage(state.stats[slot]))}</span>
+				<span class="num">Ø {formatAverage(threeDartAverage(game.stats[slot]))}</span>
 				{#if co}<span class="co num">{co.join(' · ')}</span>{/if}
 			</div>
 			</div>
@@ -80,7 +98,7 @@
 		</section>
 	{/each}
 	{#if moment?.kind === 'leg'}
-		<div class="moment leg" role="status" out:fade={{ duration: 200 }}>
+		<div class="moment leg" role="status" style={px(scoreW, scoreH)} out:fade={{ duration: 200 }}>
 			<Avatar playerId={ids[moment.slot]} size={3.6} />
 			<span class="who">{names[moment.slot]}</span>
 			<span class="big num">{moment.legs[0]} : {moment.legs[1]}</span>
@@ -92,7 +110,8 @@
 <style>
 	.score {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: minmax(0, 1fr);
 		gap: 0.6rem;
 		position: relative;
 		height: 30dvh;
@@ -100,11 +119,11 @@
 	.p {
 		position: relative;
 		overflow: hidden;
-		container-type: size;
 		background: var(--navy-850);
 		border-radius: var(--r-lg);
 		padding: 0.7rem 1rem;
 		min-width: 0;
+		min-height: 0;
 		transition: background 0.25s;
 	}
 	.p.active {
@@ -145,7 +164,7 @@
 		display: flex;
 		align-items: center;
 		/* so groß, wie die Karte es hergibt */
-		font-size: min(100cqh - 9rem, 42cqw, 11rem);
+		font-size: min(var(--h, 30vh) - 10.4rem, (var(--w, 40vw) - 2rem) * 0.42, 11rem);
 		font-weight: 850;
 		letter-spacing: -0.02em;
 		line-height: 0.95;
@@ -211,7 +230,6 @@
 		text-align: center;
 		pointer-events: none;
 		border-radius: var(--r-lg);
-		container-type: size;
 		animation: wipe 0.32s var(--ease) both;
 	}
 	@keyframes wipe {
@@ -223,7 +241,7 @@
 		}
 	}
 	.moment .big {
-		font-size: min(46cqh, 32cqw);
+		font-size: min(var(--h, 30vh) * 0.46, var(--w, 40vw) * 0.32);
 		font-weight: 880;
 		line-height: 0.95;
 		letter-spacing: -0.02em;
@@ -241,7 +259,7 @@
 		color: #1d1500;
 	}
 	.moment.max .big {
-		font-size: min(78cqh, 52cqw);
+		font-size: min(var(--h, 30vh) * 0.78, var(--w, 40vw) * 0.52);
 	}
 	.moment.max i {
 		display: inline-block;
@@ -258,7 +276,7 @@
 		background: #14703f;
 	}
 	.moment.leg .big {
-		font-size: min(34cqh, 30cqw);
+		font-size: min(var(--h, 30vh) * 0.34, var(--w, 40vw) * 0.3);
 	}
 	.moment .who {
 		font-size: 1.7rem;
@@ -290,22 +308,20 @@
 	}
 
 	/* Breite Karte (Tablet quer): Rest groß links, Darts und Schnitt rechts daneben */
-	@container (min-aspect-ratio: 17 / 10) {
-		.in {
-			display: grid;
-			grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr);
-			column-gap: 1.2rem;
-		}
-		.in .top {
-			grid-column: 1 / -1;
-		}
-		.in .rest {
-			grid-area: 2 / 1 / 4 / 2;
-			min-width: 1.45em;
-			font-size: min(100cqh - 3.6rem, 31cqw, 13rem);
-		}
-		.in .visit {
-			align-self: end;
-		}
+	.wide .in {
+		display: grid;
+		grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr);
+		column-gap: 1.2rem;
+	}
+	.wide .top {
+		grid-column: 1 / -1;
+	}
+	.wide .rest {
+		grid-area: 2 / 1 / 4 / 2;
+		min-width: 1.45em;
+		font-size: min(var(--h, 30vh) - 5rem, (var(--w, 40vw) - 2rem) * 0.31, 13rem);
+	}
+	.wide .visit {
+		align-self: end;
 	}
 </style>
