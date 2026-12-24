@@ -142,7 +142,6 @@
 	onDestroy(() => {
 		clearTimeout(momentTimer);
 		clearTimeout(undoneTimer);
-		clearTimeout(holdTimer);
 	});
 
 	// Siegerbildschirm: nach 30 Sekunden automatisch zum nächsten Spiel
@@ -226,26 +225,8 @@
 	}
 
 	let menuOpen = $state(false);
-	/** Während eines Spiels öffnet das Menü nur durch Halten, damit es niemand aus Versehen antippt. */
-	const HOLD_MENU_MS = 700;
-	let holding = $state(false);
-	let holdTimer: ReturnType<typeof setTimeout> | undefined;
-	function holdStart() {
-		if (!scoring) return;
-		holding = true;
-		clearTimeout(holdTimer);
-		holdTimer = setTimeout(() => {
-			holding = false;
-			menuOpen = true;
-		}, HOLD_MENU_MS);
-	}
-	function holdEnd() {
-		holding = false;
-		clearTimeout(holdTimer);
-	}
-	function leave(e: MouseEvent) {
-		// detail 0: Tastatur oder Vorlesefunktion
-		if (!scoring || e.detail === 0) menuOpen = true;
+	function leave() {
+		menuOpen = true;
 	}
 
 	function resetKey() {
@@ -294,17 +275,7 @@
 				<span class="dot" class:waiting role="img" aria-label={waiting ? 'Wird gespeichert' : 'Gespeichert'}></span>
 			{/if}
 		</div>
-		<button
-			class="exit"
-			class:holding
-			onclick={leave}
-			onpointerdown={holdStart}
-			onpointerup={holdEnd}
-			onpointerleave={holdEnd}
-			onpointercancel={holdEnd}
-			aria-label="Menü öffnen"
-			aria-expanded={menuOpen}>⋯</button
-		>
+		<button class="exit" onclick={leave} aria-label="Menü öffnen" aria-expanded={menuOpen}>⋯</button>
 	</header>
 
 	{#if menuOpen}
@@ -500,11 +471,6 @@
 		font-size: 1.4rem;
 		cursor: pointer;
 		padding: 0;
-	}
-	.exit.holding {
-		color: var(--text);
-		box-shadow: inset 0 0 0 3rem var(--navy-700);
-		transition: box-shadow 0.7s linear;
 	}
 	.problem {
 		margin: 0;
