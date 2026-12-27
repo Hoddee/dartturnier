@@ -36,15 +36,21 @@ describe('Turnierbaum', () => {
 		expect(byId.get('R16-1')!.legsToWin).toBe(3);
 	});
 
-	it('Achtelfinale kreuzt benachbarte Gruppen (A1–B2, B1–A2, ...)', () => {
+	it('Achtelfinale: Sieger A–D gegen Zweite E–H und umgekehrt', () => {
 		const slot = (id: string) => {
 			const d = byId.get(id)!;
 			return [d.a, d.b].map((s) => (s as { group: string; place: number })).map((s) => `${s.group}${s.place}`);
 		};
-		expect(slot('R16-1')).toEqual(['A1', 'B2']);
-		expect(slot('R16-2')).toEqual(['C1', 'D2']);
-		expect(slot('R16-5')).toEqual(['B1', 'A2']);
-		expect(slot('R16-8')).toEqual(['H1', 'G2']);
+		expect([1, 2, 3, 4, 5, 6, 7, 8].map((i) => slot(`R16-${i}`).join('–'))).toEqual([
+			'A1–E2',
+			'B1–F2',
+			'C1–G2',
+			'D1–H2',
+			'E1–A2',
+			'F1–B2',
+			'G1–C2',
+			'H1–D2'
+		]);
 	});
 
 	it('Spieler derselben Gruppe treffen vor dem Finale nie aufeinander', () => {
@@ -94,12 +100,12 @@ describe('Turnierbaum', () => {
 describe('Turnierbaum befüllen', () => {
 	it('füllt nur Matches, deren Gruppen fertig sind', () => {
 		const resolved = resolveKnockout(defs, {
-			groupRankings: { A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'] },
+			groupRankings: { A: ['a1', 'a2', 'a3', 'a4'], E: ['e1', 'e2', 'e3', 'e4'] },
 			winners: {}
 		});
 		const get = (id: string) => resolved.find((r) => r.def.id === id)!;
-		expect(get('R16-1')).toMatchObject({ playerA: 'a1', playerB: 'b2', ready: true, winner: null });
-		expect(get('R16-5')).toMatchObject({ playerA: 'b1', playerB: 'a2', ready: true });
+		expect(get('R16-1')).toMatchObject({ playerA: 'a1', playerB: 'e2', ready: true, winner: null });
+		expect(get('R16-5')).toMatchObject({ playerA: 'e1', playerB: 'a2', ready: true });
 		expect(get('R16-2')).toMatchObject({ playerA: null, playerB: null, ready: false });
 		expect(get('QF-1')).toMatchObject({ playerA: null, ready: false });
 	});
@@ -109,10 +115,10 @@ describe('Turnierbaum befüllen', () => {
 		for (const g of groupIds) rankings[g] = [`${g}1`, `${g}2`, `${g}3`, `${g}4`];
 		const resolved = resolveKnockout(defs, {
 			groupRankings: rankings,
-			winners: { 'R16-1': 'A1', 'R16-2': 'D2' }
+			winners: { 'R16-1': 'A1', 'R16-2': 'F2' }
 		});
 		const qf1 = resolved.find((r) => r.def.id === 'QF-1')!;
-		expect(qf1).toMatchObject({ playerA: 'A1', playerB: 'D2', ready: true });
+		expect(qf1).toMatchObject({ playerA: 'A1', playerB: 'F2', ready: true });
 		expect(resolved.find((r) => r.def.id === 'R16-1')!.winner).toBe('A1');
 		expect(resolved.find((r) => r.def.id === 'QF-2')!.ready).toBe(false);
 	});

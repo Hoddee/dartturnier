@@ -41,7 +41,8 @@ export const KO_ROUND_LABELS: Record<KoRound, string> = {
 /**
  * Turnierbaum für 8 Gruppen (je 2 Aufsteiger → 16 Spieler).
  *
- * Paarungen im Achtelfinale kreuzen die Gruppen paarweise (A1–B2, B1–A2, C1–D2, ...).
+ * Im Achtelfinale spielen die Sieger der Gruppen A–D gegen die Zweiten von E–H (A1–E2, B1–F2, ...)
+ * und die Sieger von E–H gegen die Zweiten von A–D (E1–A2, F1–B2, ...).
  * Beide Spieler einer Gruppe landen in gegenüberliegenden Baumhälften und können
  * erst im Finale wieder aufeinandertreffen.
  */
@@ -56,10 +57,10 @@ export function buildKnockout(
 	const w = (matchId: string): SlotSource => ({ type: 'winner', matchId });
 	const l = (matchId: string): SlotSource => ({ type: 'loser', matchId });
 
-	// Obere Baumhälfte: Sieger der Gruppen 1 gegen Zweite der Nachbargruppe; untere Hälfte gespiegelt.
+	// Obere Baumhälfte: Sieger A–D gegen Zweite E–H; untere Hälfte genau andersherum.
 	const pairs: [SlotSource, SlotSource][] = [];
-	for (let i = 0; i < 8; i += 2) pairs.push([g(groupIds[i], 1), g(groupIds[i + 1], 2)]);
-	for (let i = 0; i < 8; i += 2) pairs.push([g(groupIds[i + 1], 1), g(groupIds[i], 2)]);
+	for (let i = 0; i < 4; i++) pairs.push([g(groupIds[i], 1), g(groupIds[i + 4], 2)]);
+	for (let i = 0; i < 4; i++) pairs.push([g(groupIds[i + 4], 1), g(groupIds[i], 2)]);
 
 	const defs: KoMatchDef[] = [];
 	const board = (n: number) => ((n - 1) % config.boardCount) + 1;
