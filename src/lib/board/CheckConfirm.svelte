@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { tap } from './tap';
 
 	interface Props {
 		name: string;
@@ -12,20 +12,19 @@
 	}
 	let { name, dart, wins, onYes, onNo }: Props = $props();
 
-	/** Kurz gesperrt, damit ein doppelter Tipp auf die Zahl nicht gleich bestätigt. */
-	let armed = $state(false);
-	onMount(() => {
-		const t = setTimeout(() => (armed = true), 450);
-		return () => clearTimeout(t);
-	});
+	/** So schnell reagiert niemand absichtlich: Das ist ein doppelter Tipp auf die Zahl davor. */
+	const shown = performance.now();
+	const answer = (fn: () => void) => {
+		if (performance.now() - shown > 200) fn();
+	};
 </script>
 
 <div class="check" role="alertdialog" aria-modal="true" aria-label="Check bestätigen">
 	<span class="dart num">{dart}</span>
 	<p>{wins ? 'Spiel' : 'Leg'} für <strong>{name}</strong>?</p>
 	<div class="row">
-		<button class="no" disabled={!armed} onclick={onNo}>Zurück</button>
-		<button class="yes" disabled={!armed} onclick={onYes}>Bestätigen</button>
+		<button class="no" use:tap={() => answer(onNo)}>Zurück</button>
+		<button class="yes" use:tap={() => answer(onYes)}>Bestätigen</button>
 	</div>
 </div>
 
@@ -78,10 +77,6 @@
 		font-size: 1.7rem;
 		font-weight: 750;
 		-webkit-tap-highlight-color: transparent;
-		transition: opacity 0.15s;
-	}
-	button:disabled {
-		opacity: 0.45;
 	}
 	.no {
 		background: var(--navy-700);
@@ -89,7 +84,7 @@
 	.yes {
 		background: #1b8a54;
 	}
-	button:active:not(:disabled) {
+	button:active {
 		box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.25);
 	}
 	@media (max-height: 440px) {

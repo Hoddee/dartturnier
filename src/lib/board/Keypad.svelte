@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tap } from './tap';
 	import type { Dart, Multiplier } from '$lib/engine/types';
 
 	interface Props {
@@ -31,20 +32,20 @@
 
 <div class="pad" class:disabled class:double={mult === 2} class:triple={mult === 3}>
 	<div class="mods">
-		<button class="mod d" class:on={mult === 2} aria-pressed={mult === 2} onclick={() => toggle(2)} {disabled}>Double</button>
-		<button class="mod t" class:on={mult === 3} aria-pressed={mult === 3} onclick={() => toggle(3)} {disabled}>Triple</button>
+		<button class="mod d" class:on={mult === 2} aria-pressed={mult === 2} use:tap={() => toggle(2)} {disabled}>Double</button>
+		<button class="mod t" class:on={mult === 3} aria-pressed={mult === 3} use:tap={() => toggle(3)} {disabled}>Triple</button>
 	</div>
 	<div class="nums">
 		{#each numbers as n (n)}
-			<button class="key num" onclick={() => hit(n)} {disabled}>{prefix(n)}</button>
+			<button class="key num" use:tap={() => hit(n)} {disabled}>{prefix(n)}</button>
 		{/each}
 	</div>
 	<div class="extra">
-		<button class="key num bull" onclick={() => hit(25)} disabled={disabled || mult === 3}>
+		<button class="key num bull" use:tap={() => hit(25)} disabled={disabled || mult === 3}>
 			{mult === 2 ? 'Bull 50' : '25'}
 		</button>
-		<button class="key num miss" onclick={() => hit(0)} {disabled}>0 Fehlwurf</button>
-		<button class="key undo" onclick={onUndo} disabled={!last}>
+		<button class="key num miss" use:tap={() => hit(0)} {disabled}>0 Fehlwurf</button>
+		<button class="key undo" use:tap={onUndo} disabled={!last}>
 			Rückgängig
 			{#if last}<span class="num">{last}</span>{/if}
 		</button>
@@ -68,8 +69,15 @@
 		border-radius: var(--r-md);
 		border: 0;
 		padding: 0;
+		position: relative;
 		color: var(--text);
 		min-height: max(3.2rem, 44px);
+	}
+	/* Trefferfläche bis zur Mitte des Zwischenraums */
+	button::after {
+		content: '';
+		position: absolute;
+		inset: -0.27rem;
 	}
 	button:disabled {
 		opacity: 0.35;

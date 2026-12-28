@@ -8,8 +8,9 @@ export function lockGestures({ still = false } = {}): () => void {
 	const block = (e: Event) => {
 		if (e.cancelable) e.preventDefault();
 	};
+	// Bei einem Finger nicht eingreifen: iPads verwerfen sonst Tipps, die leicht verrutschen
 	const move = (e: TouchEvent) => {
-		if (e.cancelable && (still || e.touches.length > 1)) e.preventDefault();
+		if (e.cancelable && e.touches.length > 1) e.preventDefault();
 	};
 	const kinds = ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu'];
 	for (const k of kinds) document.addEventListener(k, block, { passive: false });

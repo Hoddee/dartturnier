@@ -11,6 +11,7 @@
 	import { BoardSync } from '$lib/board/sync.svelte';
 	import { clearBoardKey, loadBoardKey } from '$lib/board/config';
 	import { lockGestures } from '$lib/board/lock';
+	import { tap } from '$lib/board/tap';
 	import { BackendError } from '$lib/data/backend';
 	import { store } from '$lib/data/store.svelte';
 	import { currentMatchForBoard, koPlaceholders, nameOf, roundLabel, startedFollowUp, upcomingForBoard } from '$lib/logic/derive';
@@ -251,7 +252,7 @@
 </script>
 
 <svelte:head><title>Scheibe {board}</title></svelte:head>
-<svelte:window onclick={fullscreen.enter} />
+<svelte:window onpointerup={fullscreen.enter} onclick={fullscreen.enter} />
 
 <main class="app">
 	<StatusBar />
@@ -331,7 +332,7 @@
 						<div class="who" class:isReady>
 							<Avatar playerId={pid} size={6.5} ring={isReady} />
 							<h2>{names[slot]}</h2>
-							<button class="btn readybtn" class:primary={!isReady} disabled={isReady || busy} onclick={() => ready(slot)}>
+							<button class="btn readybtn" class:primary={!isReady} disabled={isReady || busy} use:tap={() => ready(slot)}>
 								{isReady ? 'Bereit ✓' : 'Bereit'}
 							</button>
 						</div>
@@ -349,7 +350,7 @@
 				<p class="muted lead">Wer fängt an?</p>
 				<div class="duo">
 					{#each [0, 1] as const as slot (slot)}
-						<button class="btn primary bigpick" disabled={busy} onclick={() => firstThrower(slot)}>{names[slot]}</button>
+						<button class="btn primary bigpick" disabled={busy} use:tap={() => firstThrower(slot)}>{names[slot]}</button>
 						{#if slot === 0}<span class="vs muted">oder</span>{/if}
 					{/each}
 				</div>
@@ -393,8 +394,8 @@
 						<h1>{names[winnerSlot]} gewinnt</h1>
 						<p class="result num">{sync.state.legsWon[0]} : {sync.state.legsWon[1]}</p>
 						<div class="actions">
-							<button class="btn" onclick={onUndo} disabled={!!locked}>Letzten Dart rückgängig</button>
-							<button class="btn primary" onclick={next} disabled={pendingCount > 0}>
+							<button class="btn" use:tap={onUndo} disabled={!!locked}>Letzten Dart rückgängig</button>
+							<button class="btn primary" use:tap={next} disabled={pendingCount > 0}>
 								{pendingCount > 0 ? 'Wird gespeichert …' : `Weiter zum nächsten Spiel (${countdown})`}
 							</button>
 						</div>
