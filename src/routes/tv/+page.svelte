@@ -10,6 +10,7 @@
 	import StandingsTable from '$lib/components/StandingsTable.svelte';
 	import StatusBar from '$lib/components/StatusBar.svelte';
 	import HighlightOverlay from '$lib/components/HighlightOverlay.svelte';
+	import FinalStage from '$lib/components/FinalStage.svelte';
 	import Ceremony from '$lib/components/Ceremony.svelte';
 	import UpNext from '$lib/components/UpNext.svelte';
 	import { upcomingForBoard } from '$lib/logic/derive';
@@ -36,20 +37,31 @@
 	 * Bühne je nach Turnierphase:
 	 * - normal: alle vier Scheiben als Leiste + wechselnde Tabellen, dazwischen Live-Fokus
 	 * - semi: Halbfinale / Spiel um Platz 3 – nur die Scheiben mit Spiel, groß
-	 * - final: das Finale riesig in der Mitte
+	 * - final: eigene Vollbild-Bühne, nur mit den beiden Finalisten
 	 */
+	const finalMatch = $derived(store.data.matches.find((m) => m.id === 'F-1'));
 	const stage = $derived.by((): 'normal' | 'semi' | 'final' => {
 		const rounds = current.filter((c) => c.match?.stage === 'ko').map((c) => c.match!.round);
-		// Finale allein auf der Bühne, sobald das Spiel um Platz 3 durch ist
-		if (rounds.includes('F') && !rounds.includes('P3')) return 'final';
+		if (finalMatch?.status === 'live') return 'final';
+		// Finale allein auf der Bühne, sobald sonst nichts mehr läuft und das letzte Ergebnis gezeigt wurde
+		if (rounds.includes('F') && !rounds.includes('P3') && !rounds.includes('SF'))
+			return Object.keys(holds.byBoard).length ? 'semi' : 'final';
 		if (rounds.includes('SF') || rounds.includes('P3')) return 'semi';
 		return 'normal';
 	});
-	const stageBoards = $derived(
-		stage === 'final'
-			? current.filter((c) => c.match && c.match.round === 'F').map((c) => c.board)
-			: current.filter((c) => c.match).map((c) => c.board)
-	);
+	const stageBoards = $derived(current.filter((c) => c.match || holds.byBoard[c.board]).map((c) => c.board));
+
+	// Gerade gewonnen: der Sieger bleibt kurz groß stehen, dann übernimmt die Siegerehrung
+	const WIN_MS = 9000;
+	const finalStatus = $derived(finalMatch?.status);
+	let sawFinal = $state(false);
+	$effect(() => {
+		if (finalStatus === 'live') sawFinal = true;
+		if (finalStatus !== 'finished') return;
+		const t = setTimeout(() => (sawFinal = false), WIN_MS);
+		return () => clearTimeout(t);
+	});
+	const finalStage = $derived(!!finalMatch && (finalStatus === 'finished' ? sawFinal : stage === 'final'));
 
 	// Nur die laufende Phase zeigen: in der Gruppenphase alle Tabellen auf einmal (kein KO-Baum),
 	// sobald die KO-Runde begonnen hat nur noch den Turnierbaum (keine Gruppentabellen).
@@ -61,7 +73,6 @@
 				: null;
 		const stats: Slide = { key: 'stats', title: 'Bestwerte' };
 		const focus: Slide = { key: 'focus', title: 'Live' };
-		if (stage === 'final') return [stats];
 		if (stage === 'semi') return [{ key: 'ko', title: 'Weg ins Finale' }, stats];
 		const out: Slide[] = [];
 		const hasLive = liveBoards.length > 0;
@@ -120,6 +131,9 @@
 	}
 </script>
 
+{#if finalStage && finalMatch}
+<FinalStage match={finalMatch} />
+{:else}
 <main class="viewport">
 <div class="tv" style="transform: translate(-50%, -50%) scale({scale})">
 	<div class="art" aria-hidden="true"><BoardArt total={store.data.matches.length} done={played} live={running} /></div>
@@ -137,13 +151,6 @@
 
 	{#if champion}
 		<Ceremony />
-	{:else if stage === 'final'}
-		<section class="final">
-			<div class="final-title"><span>Finale</span></div>
-			{#each stageBoards as b (b)}
-				<div class="zoom" style="zoom: 1.9"><BoardLive board={b} large /></div>
-			{/each}
-		</section>
 	{:else if stage === 'semi'}
 		<section class="semi" style="--n: {Math.max(1, stageBoards.length)}">
 			{#each stageBoards as b (b)}
@@ -160,8 +167,8 @@
 		<BoardStrip />
 	{/if}
 
-	{#if champion || stage === 'final'}
-		<!-- Finale und Siegerehrung haben die Bühne für sich -->
+	{#if champion}
+		<!-- Die Siegerehrung hat die Bühne für sich -->
 	{:else if !focusMode}
 		<section class="rotator">
 			{#if slide}
@@ -201,6 +208,7 @@
 	{/if}
 </div>
 </main>
+{/if}
 
 <HighlightOverlay variant="stage" />
 
@@ -261,7 +269,6 @@
 	}
 	.focus,
 	.semi,
-	.final,
 	.rotator {
 		position: relative;
 	}
@@ -303,26 +310,6 @@
 		max-width: 1300px;
 		zoom: 1.25;
 		margin: 0 auto;
-	}
-	.final {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
-	}
-	.final .zoom {
-		width: 72%;
-	}
-	.final-title span {
-		display: inline-block;
-		font-size: 6rem;
-		line-height: 1;
-		font-weight: 900;
-		font-stretch: 125%;
-		letter-spacing: -0.04em;
-		color: var(--gold);
 	}
 	.zoom {
 		min-width: 0;
